@@ -1,4 +1,4 @@
-"""Eligibility, reply history, and fixed public diagnostics for Nuvio Native issue support."""
+"""Eligibility, reply history, and fixed public diagnostics for Nuvio Flux issue support."""
 from __future__ import annotations
 
 import hashlib
@@ -13,18 +13,18 @@ from dataclasses import dataclass
 TOPICS = {
     "tv_model": "What is the exact TV model on the sticker or in **Settings → About This TV**?",
     "platform": "Which TV platform and version are you running? On LG, look in **Settings → About This TV**.",
-    "app_version": "Which Nuvio Native version are you running, including the build number if it is a nightly?",
-    "install_method": "Did you install Nuvio Native with Dev Manager, Homebrew Channel, or as a nightly?",
-    "reproduction": "What is the shortest sequence of steps from opening Nuvio Native to seeing this happen?",
+    "app_version": "Which Nuvio Flux version are you running, including the build number if it is a nightly?",
+    "install_method": "Did you install Nuvio Flux with Dev Manager, Homebrew Channel, or as a nightly?",
+    "reproduction": "What is the shortest sequence of steps from opening Nuvio Flux to seeing this happen?",
     "home_row": "Which Home row does this happen on, and does it move while you use the remote or after you let go?",
     "library_startup": "During a slow launch, is Home still loading, or do the rows appear with blank posters?",
-    "playback_error": "Could you copy the single line at the bottom of the playback error screen? It starts with **Nuvio Native**. Fetch it before you reopen the app: the event log is emptied on every launch.",
+    "playback_error": "Could you copy the single line at the bottom of the playback error screen? It starts with **Nuvio Flux**. Fetch it before you reopen the app: the event log is emptied on every launch.",
     "playback_quality": "Which kind of stream is it — a direct addon URL, or a torrent/debrid stream through the torrent engine?",
     "playback_scope": "Does this happen with one item or several, and does it fail before playback begins or after video has started?",
     "seek_or_resume": "Does the same item play from the beginning, and does the failure start only after seeking or resuming?",
     "event_logs": "Could you share the relevant redacted lines from the event log around when this happened? Fetch the log before reopening the app: it is emptied on every launch. Leave out tokens, addon URLs and private identifiers.",
     "playback_events": "Could you share the relevant redacted lines from the event log, around when playback failed? Fetch the log before reopening the app: it is emptied on every launch. Leave out tokens, addon URLs and private identifiers.",
-    "crash_logs": "If Nuvio Native exits on its own, could you share the relevant redacted lines from the crash and event logs? Fetch them before reopening the app: the event log is emptied on every launch. Leave out tokens, addon URLs and private identifiers.",
+    "crash_logs": "If Nuvio Flux exits on its own, could you share the relevant redacted lines from the crash and event logs? Fetch them before reopening the app: the event log is emptied on every launch. Leave out tokens, addon URLs and private identifiers.",
     "sign_in_error": "What exact error does the sign-in screen show? Please leave out any PIN, sign-in code, account details or token.",
     "sign_in_report": "On the sign-in failure screen, could you open **Details** and share the **Report ID** if one is shown? Open Details by holding the report.",
     "tv_clock": "If the sign-in screen says the TV could not make a secure connection, could you check the date and time in the TV settings and say whether correcting them helps?",
@@ -35,8 +35,8 @@ TOPICS = {
 FORM_FIELDS = {
     "tv_model": "TV model",
     "platform": "webOS version",
-    "app_version": "Nuvio Native version",
-    "install_method": "How you installed Nuvio Native",
+    "app_version": "Nuvio Flux version",
+    "install_method": "How you installed Nuvio Flux",
 }
 OPERATOR_ASSOCIATIONS = {"OWNER", "MEMBER", "COLLABORATOR"}
 # The support state of a thread is two labels. A maintainer removes HANDOFF_LABEL to give it back.
@@ -217,7 +217,7 @@ def support_preview(turn, decision, related):
         if related:
             match = related[0]
             reply += f"\n\nPossibly related [#{match['number']}]({match['url']})."
-        reply += "\n\n_Nuvio Native support assistant_"
+        reply += "\n\n_Nuvio Flux support assistant_"
     return {"phase": turn.phase, "outcome": decision.get("outcome", "quiet"),
             "category": decision.get("category", "unclear"), "topic": topic,
             "prior_replies": turn.replies, "handoff": decision.get("handoff"),

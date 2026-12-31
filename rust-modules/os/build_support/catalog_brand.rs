@@ -231,7 +231,7 @@ mod tests {
         for flagged in ["Plex", "a Plex server", "plxnative", "Płyń", "Plyn", "PLEX", "plex.tv"] {
             assert!(names_upstream_brand(flagged), "{flagged:?} should be flagged");
         }
-        for innocent in ["desmultiplexació", "plexiglass", "duplex", "Nuvio Native", ""] {
+        for innocent in ["desmultiplexació", "plexiglass", "duplex", "Nuvio Flux", ""] {
             assert!(!names_upstream_brand(innocent), "{innocent:?} should not be flagged");
         }
     }

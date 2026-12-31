@@ -1051,7 +1051,7 @@ impl Account {
         let index = self.active_index();
         let prefs = self.prefs.lock().unwrap_or_else(|e| e.into_inner());
         Response::json(&json!({
-            "id": index, "uuid": shim_profiles::uuid(index), "title": "Nuvio Native", "name": "Nuvio Native", "email": "",
+            "id": index, "uuid": shim_profiles::uuid(index), "title": "Nuvio Flux", "name": "Nuvio Flux", "email": "",
             "thumb": "", "authToken": self.token, "plex_tv_token": self.token,
             "subscription": {"active": true, "features": []},
             // Upstream's playback plan reads the audio/subtitle defaults from `/api/v2/user`,
@@ -1077,7 +1077,7 @@ impl Account {
                 let index = self.active_index();
                 let prefs = self.prefs.lock().unwrap_or_else(|e| e.into_inner());
                 Response::json(&json!({
-                    "id": index, "uuid": shim_profiles::uuid(index), "title": "Nuvio Native", "email": "",
+                    "id": index, "uuid": shim_profiles::uuid(index), "title": "Nuvio Flux", "email": "",
                     "thumb": "", "authToken": self.token,
                     "autoSelectAudio":         prefs.auto_select_audio,
                     "defaultAudioLanguage":    prefs.default_audio_language,
@@ -1144,7 +1144,7 @@ impl Account {
     /// screen.
     fn local_home_users(&self) -> Response {
         Response::json(&json!({"users": [
-            {"id": 1, "uuid": "nuvio", "title": "Nuvio Native", "name": "Nuvio Native", "thumb": "", "admin": true, "guest": false, "restricted": false, "authToken": self.token, "plex_tv_token": self.token}
+            {"id": 1, "uuid": "nuvio", "title": "Nuvio Flux", "name": "Nuvio Flux", "thumb": "", "admin": true, "guest": false, "restricted": false, "authToken": self.token, "plex_tv_token": self.token}
         ]}))
     }
 

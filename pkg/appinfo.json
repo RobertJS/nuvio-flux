@@ -1,6 +1,6 @@
 {
   "id": "com.nuvioflux.app",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "vendor": "nuvioflux",
   "type": "native",
   "main": "plxnative",
@@ -8,7 +8,7 @@
   "appDescription": "Nuvio Flux — side-by-side LG webOS testing fork of Nuvio Native",
   "icon": "icon.png",
   "largeIcon": "largeIcon.png",
-  "iconColor": "#0d101e",
+  "iconColor": "#0a0d16",
   "splashBackground": "splash.png",
   "nativeLifeCycleInterfaceVersion": 2,
   "handlesRelaunch": false,

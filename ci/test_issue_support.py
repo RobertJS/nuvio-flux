@@ -19,7 +19,7 @@ MAINTAINER = {"login": "maintainer", "id": 30, "type": "User"}
 REPORT = {
     "state": "open", "locked": False, "assignees": [], "user": REPORTER,
     "author_association": "NONE", "title": "Playback sometimes fails",
-    "body": "### TV model\n\nOLED55C9\n\n### webOS version\n\n_Not sure_\n\n### Nuvio Native version\n\n0.10.0",
+    "body": "### TV model\n\nOLED55C9\n\n### webOS version\n\n_Not sure_\n\n### Nuvio Flux version\n\n0.10.0",
     "labels": [{"name": "user-report"}], "type": {"name": "Bug"},
 }
 
@@ -108,7 +108,7 @@ class Support(unittest.TestCase):
         decision = {"outcome": "ask", "topic": "playback_error", "category": "unclear",
                     "handoff": "private analysis for the maintainer"}
         reply = support_preview(turn, decision, related)["reply"]
-        self.assertIn("It starts with **Nuvio Native**", reply)
+        self.assertIn("It starts with **Nuvio Flux**", reply)
         self.assertIn("Possibly related [#1259]", reply)
         self.assertNotIn("malicious", reply)
         self.assertNotIn("private analysis", reply)

@@ -1459,12 +1459,12 @@ mod tests {
             let _guard = language_on_this_thread_for_test(language);
             let tag = language.tag();
             let row_title = plx_os::i18n::msg::settings_about_title();
-            assert!(row_title.contains("Nuvio Native"), "{tag} settings.about.title should use Nuvio Native: {row_title:?}");
+            assert!(row_title.contains("Nuvio Flux"), "{tag} settings.about.title should use Nuvio Flux: {row_title:?}");
             assert!(!row_title.contains("Płyń"), "{tag} settings.about.title should not use Płyń: {row_title:?}");
             let page = DocumentPage::about(EntryId(0));
-            assert_eq!(page.title, "Nuvio Native", "{tag} About page title should be Nuvio Native");
+            assert_eq!(page.title, "Nuvio Flux", "{tag} About page title should be Nuvio Flux");
             let body = plx_os::i18n::msg::settings_about_body("abc1234", "1.0.0");
-            assert!(body.contains("Nuvio Native"), "{tag} settings.about.body should use Nuvio Native: {body:?}");
+            assert!(body.contains("Nuvio Flux"), "{tag} settings.about.body should use Nuvio Flux: {body:?}");
         }
     }
 }

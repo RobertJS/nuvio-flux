@@ -2,7 +2,7 @@
 # the upstream repo; Nuvio Native must name itself and keep reports on this fork. The failure screen's
 # support line uses plx_os::brand::UI_PRODUCT ("Nuvio Native"), so that quoted text is corrected too.
 name: Bug report
-description: Something in Nuvio Native does not work, for example playback fails, the app closes or sign-in breaks.
+description: Something in Nuvio Flux does not work, for example playback fails, the app closes or sign-in breaks.
 type: Bug
 labels: ["user-report"]
 body:
@@ -25,16 +25,16 @@ body:
     validations:
       required: true
   - type: input
-    id: nuvio-native-version
+    id: nuvio-flux-version
     attributes:
-      label: Nuvio Native version
-      description: For example `0.10.0`, or the nightly's version.
+      label: Nuvio Flux version
+      description: For example `0.1.2`, or the nightly's version.
     validations:
       required: true
   - type: dropdown
     id: install-method
     attributes:
-      label: How you installed Nuvio Native
+      label: How you installed Nuvio Flux
       options:
         - Dev Manager (Developer Mode)
         - Homebrew Channel
@@ -46,7 +46,7 @@ body:
     id: what-happened
     attributes:
       label: What happened
-      description: What you did, what you expected, and what happened instead. For a playback failure, paste the bottom line of the failure screen (it starts with `Nuvio Native`) or attach a photo.
+      description: What you did, what you expected, and what happened instead. For a playback failure, paste the bottom line of the failure screen (it starts with `Nuvio Flux`) or attach a photo.
     validations:
       required: true
   - type: dropdown
