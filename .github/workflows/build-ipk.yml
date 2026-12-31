@@ -68,6 +68,18 @@ jobs:
             exit 1
           fi
 
+      - name: Nuvio login backend variables must be configured
+        env:
+          NUVIO_SUPABASE_URL: ${{ vars.NUVIO_SUPABASE_URL }}
+          NUVIO_SUPABASE_ANON_KEY: ${{ vars.NUVIO_SUPABASE_ANON_KEY }}
+        run: |
+          set -euo pipefail
+          if [ -z "$NUVIO_SUPABASE_URL" ] || [ -z "$NUVIO_SUPABASE_ANON_KEY" ]; then
+            echo "::error::NUVIO_SUPABASE_URL and NUVIO_SUPABASE_ANON_KEY must be set in Repository variables"
+            echo "::error::without them the built IPK cannot sign in to Nuvio"
+            exit 1
+          fi
+
       - name: Install system prerequisites
         run: |
           timeout 120 sudo apt-get update

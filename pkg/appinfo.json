@@ -1,6 +1,6 @@
 {
   "id": "com.nuvioflux.app",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "vendor": "nuvioflux",
   "type": "native",
   "main": "plxnative",
