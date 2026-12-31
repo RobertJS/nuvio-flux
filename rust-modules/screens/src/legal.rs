@@ -679,7 +679,7 @@ mod tests {
             let settings_word = plx_os::i18n::msg::settings_account_settings_in(&locale);
             for kept in [
                 "github.com/RobertJS/nuvio-flux/releases/latest/download/com.nuvioflux.app.manifest.json",
-                "12",
+                "6",
                 "GitHub Pages",
                 "User-Agent",
                 "LG webOS TV",

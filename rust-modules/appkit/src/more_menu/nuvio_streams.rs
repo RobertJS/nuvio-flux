@@ -183,21 +183,34 @@ pub(crate) fn page_title(page: MorePage, menu: &StreamMenu) -> String {
 pub(crate) fn page_form(page: MorePage, menu: &StreamMenu) -> StreamForm {
     match page {
         MorePage::Streams => {
-            let addons = source_list::addon_pages(&menu.choices)
-                .into_iter()
-                .enumerate()
-                .fold(FormSection::new(""), |sec, (i, group)| {
-                    let row = Row::new(&group.name)
-                        .server_label()
-                        .server_value()
-                        .value(group.rows.len().to_string());
-                    sec.item(
-                        MoreRow::OpenAddon(i),
-                        RowKind::Nav(MorePage::Addon(i)),
-                        Action::None,
-                        row,
-                    )
-                });
+            let groups = source_list::addon_pages(&menu.choices);
+            let rows_section = if groups.len() == 1 {
+                // Single addon (e.g. AIOStreams): list streams directly without an extra drill-in.
+                groups[0]
+                    .rows
+                    .iter()
+                    .filter_map(|&pos| menu.choices.get(pos))
+                    .fold(FormSection::new(""), |sec, choice| {
+                        let a = Action::NuvioStream(choice.index);
+                        sec.item(MoreRow::Act(a), RowKind::Choice, a, source_list::stream_row_with(choice, false))
+                    })
+            } else {
+                groups
+                    .into_iter()
+                    .enumerate()
+                    .fold(FormSection::new(""), |sec, (i, group)| {
+                        let row = Row::new(&group.name)
+                            .server_label()
+                            .server_value()
+                            .value(group.rows.len().to_string());
+                        sec.item(
+                            MoreRow::OpenAddon(i),
+                            RowKind::Nav(MorePage::Addon(i)),
+                            Action::None,
+                            row,
+                        )
+                    })
+            };
             let mut form = Form::new();
             if menu.failed {
                 // A provider fault, not "nothing to play": say so where the rows would have been.
@@ -218,7 +231,7 @@ pub(crate) fn page_form(page: MorePage, menu: &StreamMenu) -> StreamForm {
                     Row::new(plx_os::i18n::msg::settings_audio_retry()),
                 ));
             }
-            form.section(addons)
+            form.section(rows_section)
         }
         MorePage::Addon(i) => {
             let groups = source_list::addon_pages(&menu.choices);
@@ -417,5 +430,33 @@ mod tests {
         assert_ne!(MoreRow::OpenStreams.key(), MoreRow::OpenAddon(0).key());
         assert_ne!(Action::NuvioStream(3).key(), Action::NuvioStream(7).key());
         assert_ne!(MoreRow::OpenAddon(0).key(), Action::NuvioStream(0).key());
+    }
+
+    #[test]
+    fn single_addon_lists_streams_directly_and_uses_formatter_text() {
+        let mut s1 = choice(1, "4k DV", "AIOStreams", None);
+        s1.name = Some("[AD+] 4K DV".into());
+        s1.description = Some("Movie Name (2024)\n2160p · HEVC · 12.4 GB\n".into());
+        let mut s2 = choice(2, "1080p", "AIOStreams", None);
+        s2.name = Some("[AD+] 1080p".into());
+        s2.description = Some("Movie Name (2024)\n1080p · H264 · 4.1 GB".into());
+
+        let mut m = StreamMenu::default();
+        assert!(m.land(Some(plx_plex::plex::nuvio::StreamList {
+            complete: true,
+            streams: vec![s1.clone(), s2],
+            ..Default::default()
+        })));
+        let rows = ids(&page_form(MorePage::Streams, &m));
+        assert_eq!(
+            rows,
+            vec![
+                MoreRow::Act(Action::NuvioStream(1)),
+                MoreRow::Act(Action::NuvioStream(2)),
+            ]
+        );
+        let row = source_list::stream_row_with(&s1, false);
+        assert_eq!(row.label, "[AD+] 4K DV");
+        assert_eq!(row.detail, "Movie Name (2024) · 2160p · HEVC · 12.4 GB");
     }
 }

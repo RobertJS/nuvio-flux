@@ -5,8 +5,11 @@ describes Plex sign-in and Plex Media Server playback on Płyń builds and does 
 
 ## Verified on Nuvio Flux
 
-No Nuvio Flux release has been tested and recorded here yet. Reports from initial TV testing and
-other users can be submitted via
+| Television | Firmware | Build | What was done |
+|---|---|---|---|
+| LG 55UN71006LB (2020) | webOS 5.6.2 (firmware `04.64.00`) | Published `com.nuvioflux.app_0.1.2_arm.ipk` (`FLAVOR=stable RELEASE=1`), installed via Homebrew Channel, 2026-12-31 | Maintainer installed side by side with Nuvio Native, updated via Homebrew Channel, signed in via Nuvio QR code, confirmed AIOStreams stream order is preserved, and confirmed Nuvio Flux icons, splash screen, and branding updated properly. |
+
+One television moves one line. Reports from other sets can be submitted via
 [Discussions](https://github.com/RobertJS/nuvio-flux/discussions/new?category=compatibility).
 
 ## Inherited upstream baseline (`Rofocale11/nuvio-native`)

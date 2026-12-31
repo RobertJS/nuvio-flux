@@ -404,12 +404,23 @@ fn stream_page(
         let title = group.name.clone();
         return Some(Page::new(Form::new().section(sec), title));
     }
-    let mut section = pages.iter().enumerate().fold(FormSection::new(""), |sec, (group, g)| {
-        let row = Row::new(g.name.clone()).server_label().value(g.rows.len().to_string());
-        // Fork Nuvio: a Nav row pushes the addon's page; `P` names it by lead ranked index.
-        sec.item_keyed(AltId::addon(group, &g.name), RowKey(group as u32),
-            RowKind::Nav(g.lead), Action::None, row)
-    });
+    let mut section = if pages.len() == 1 {
+        // Single addon (e.g. AIOStreams): skip the extra addon folder click and show streams directly.
+        let group = &pages[0];
+        group.rows.iter().fold(FormSection::new(""), |sec, pos| {
+            let choice = &choices[*pos];
+            sec.item_keyed(AltId::stream(choice.index), RowKey(choice.index as u32),
+                RowKind::Choice, Action::Stream(choice.index),
+                plx_appkit::source_list::stream_row_with(choice, false))
+        })
+    } else {
+        pages.iter().enumerate().fold(FormSection::new(""), |sec, (group, g)| {
+            let row = Row::new(g.name.clone()).server_label().value(g.rows.len().to_string());
+            // Fork Nuvio: a Nav row pushes the addon's page; `P` names it by lead ranked index.
+            sec.item_keyed(AltId::addon(group, &g.name), RowKey(group as u32),
+                RowKind::Nav(g.lead), Action::None, row)
+        })
+    };
     if stream_error {
         section = section
             .note(plx_os::i18n::msg::browse_streams_failed())

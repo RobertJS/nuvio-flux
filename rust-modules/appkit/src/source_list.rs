@@ -24,9 +24,31 @@ pub fn seeders_fact(seeders: Option<u32>) -> Option<String> {
     seeders.filter(|n| *n > 0).map(|n| format!("\u{25b2} {n}"))
 }
 
+fn flatten_lines(raw: &str) -> String {
+    raw.lines()
+        .map(str::trim)
+        .filter(|l| !l.is_empty())
+        .collect::<Vec<_>>()
+        .join(" · ")
+}
+
 /// [`stream_row`] with the source named on it or not. A row on its OWN addon's page omits it —
 /// the page's title band already says whose streams these are.
+///
+/// Prefers addon-supplied `name` / `description` (for example AIOStreams' Formatter settings)
+/// when present, flattening newlines onto `" · "` for single-line TV rows; falls back to
+/// `filename`/`label` and generated technical facts when the addon omits them.
 pub fn stream_row_with(choice: &plx_plex::plex::nuvio::StreamChoice, addon: bool) -> Row {
+    let custom_name = choice
+        .name
+        .as_deref()
+        .map(flatten_lines)
+        .filter(|s| !s.is_empty());
+    let custom_desc = choice
+        .description
+        .as_deref()
+        .map(flatten_lines)
+        .filter(|s| !s.is_empty());
     let mut facts = Vec::new();
     // A P2P stream LEADS with its seeder count: whether anybody is still seeding decides whether
     // the stream plays at all.
@@ -48,10 +70,24 @@ pub fn stream_row_with(choice: &plx_plex::plex::nuvio::StreamChoice, addon: bool
     if addon {
         if let Some(addon) = &choice.addon { facts.push(addon.clone()); }
     }
-    // Fork Nuvio: the full file name is the row's title, since that is what tells two releases
-    // of the same title apart; the technical label remains the fallback when no file name exists.
-    let title = choice.filename.as_deref().filter(|name| !name.trim().is_empty()).unwrap_or(&choice.label);
-    Row::new(title).server_label().detail(facts.join(" · ")).server_detail().marquee(plx_ui::marquee::ROW_FAST)
+    let fallback_title = choice
+        .filename
+        .as_deref()
+        .filter(|name| !name.trim().is_empty())
+        .unwrap_or(&choice.label);
+    let (title, detail) = match (custom_name, custom_desc) {
+        (Some(name), Some(desc)) => (name, desc),
+        (Some(name), None) => (name, facts.join(" · ")),
+        (None, Some(desc)) => {
+            if let Some((first, rest)) = desc.split_once(" · ") {
+                (first.to_string(), rest.to_string())
+            } else {
+                (desc, facts.join(" · "))
+            }
+        }
+        (None, None) => (fallback_title.to_string(), facts.join(" · ")),
+    };
+    Row::new(title).server_label().detail(detail).server_detail().marquee(plx_ui::marquee::ROW_FAST)
 }
 
 /// A stream's addon, as the picker groups by it: the shim's `addon_name`, or the fallback word

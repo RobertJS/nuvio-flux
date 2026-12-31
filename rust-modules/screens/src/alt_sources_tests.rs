@@ -1604,8 +1604,8 @@ fn a_pop_whose_addon_was_dropped_by_a_rerank_goes_back_up() {
 
     assert_eq!(p.stream_page(), None, "the emptied page goes back up");
     assert_eq!(p.menu.depth(), 0);
-    assert_eq!(p.form().selected_id(), Some(&AltId::addon(0, "Torrentio")),
-        "the fallback is the first surviving row, not the dropped opener");
+    assert_eq!(p.form().selected_id(), Some(&AltId::stream(3)),
+        "single surviving addon flattens directly to its first stream row");
 }
 
 #[test]

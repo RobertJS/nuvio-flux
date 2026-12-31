@@ -16,10 +16,10 @@ use serde::{Deserialize, Serialize};
 pub const DEFAULT_ENDPOINT: &str = "https://github.com/RobertJS/nuvio-flux/releases/latest/download/com.nuvioflux.app.manifest.json";
 /// Fallback URL shown in the update panel when a feed omits `release_url` or fails host checks.
 pub const FALLBACK_RELEASE_URL: &str = "https://github.com/RobertJS/nuvio-flux/releases";
-/// Minimum elapsed wall seconds between network checks (12 hours).
-pub const CHECK_INTERVAL_S: i64 = 12 * 60 * 60;
-/// Minimum elapsed monotonic milliseconds between network checks (12 hours).
-pub const CHECK_INTERVAL_MS: u64 = 12 * 60 * 60 * 1000;
+/// Minimum elapsed wall seconds between network checks (6 hours).
+pub const CHECK_INTERVAL_S: i64 = 6 * 60 * 60;
+/// Minimum elapsed monotonic milliseconds between network checks (6 hours).
+pub const CHECK_INTERVAL_MS: u64 = 6 * 60 * 60 * 1000;
 /// Clock jitter tolerance before a backwards wall-clock jump forces an immediate re-check.
 pub const BACKWARDS_CLOCK_SLACK_S: i64 = 5 * 60;
 /// Retry delay in milliseconds after a failed persistence attempt (`Persisted { ok: false }`).
@@ -1350,7 +1350,7 @@ mod tests {
         );
         let mut fx = Vec::new();
 
-        // 12h - 1s: not due.
+        // 6h - 1s: not due.
         m.step(Event::Booted, &mut fx);
         m.step(
             Event::Tick {
@@ -1372,7 +1372,7 @@ mod tests {
         );
         assert!(fx.is_empty());
 
-        // Exactly 12h: due. Duplicate Resumed while in flight does not start a second fetch.
+        // Exactly 6h: due. Duplicate Resumed while in flight does not start a second fetch.
         m.step(Event::Resumed, &mut fx);
         m.step(
             Event::Tick {
@@ -1407,7 +1407,7 @@ mod tests {
         assert!(matches!(fx[0], UpdateEffect::Persist { .. }));
         fx.clear();
 
-        // Clock jumps backwards past slack right away: monotonic 12h guard still blocks retry.
+        // Clock jumps backwards past slack right away: monotonic 6h guard still blocks retry.
         m.step(Event::Resumed, &mut fx);
         m.step(
             Event::Tick {
@@ -1418,7 +1418,7 @@ mod tests {
         );
         assert!(fx.is_empty());
 
-        // After 12h of monotonic uptime, backwards clock triggers one attempt.
+        // After 6h of monotonic uptime, backwards clock triggers one attempt.
         m.step(Event::Resumed, &mut fx);
         m.step(
             Event::Tick {
@@ -1636,11 +1636,11 @@ mod tests {
         assert!(fx.is_empty());
         assert_eq!(m.offer(), None);
 
-        // Re-enabling within the 12h monotonic guard does not fetch again right away.
+        // Re-enabling within the 6h monotonic guard does not fetch again right away.
         m.step(Event::Tick { dt_ms: 16, now_s: Some(200) }, &mut fx);
         assert!(fx.is_empty());
 
-        // Past the 12h monotonic + wall intervals, a resume check starts; Erased resets to
+        // Past the 6h monotonic + wall intervals, a resume check starts; Erased resets to
         // Stored::default() and drops the in-flight reply with zero effects.
         m.step(Event::Resumed, &mut fx);
         m.step(
@@ -1719,7 +1719,7 @@ mod tests {
         );
         fx.clear();
 
-        // 1h awake + short 1h suspend (< 12h): still not due.
+        // 1h awake + short 1h suspend (< 6h): still not due.
         m.step(Event::Resumed, &mut fx);
         m.step(
             Event::Tick {
