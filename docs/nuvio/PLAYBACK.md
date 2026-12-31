@@ -180,7 +180,10 @@ that line is expected and no longer implies an English pick.
 is never natively direct-play — **but in Auto the app now converts DTS, TrueHD and Opus itself**
 when the TV has no native path for the track. `src/app/nuvio.rs` marks such tracks `decodable` in
 the probe (so the shim's `refusal()` no longer refuses them) and includes them in the shim's
-audio-codec list (so stream ranking does not mark them bad). The route then direct-plays the
+audio-codec list. **In Nuvio Flux, `shim_media::rank` preserves the addon's arrival order**
+(such as AIOStreams' own sorted array) instead of re-sorting by direct/resolution/audio/seeders/HDR/size;
+manual `/nuvio/select` picks, resume `last_stream` and next-episode `binge_group` memory still promote
+the selected source to `Media[0]`. The route then direct-plays the
 stream, `route::stream_pcm` declares a stereo 48 kHz S16 PCM Load, and `ff_pcm::PcmDecoder`
 downmixes by the frame's channel layout and feeds raw PCM to libpf. A 5.1/7.1 source is mixed
 down to stereo; the track menu labels it "played in stereo". A TV that can decode a codec

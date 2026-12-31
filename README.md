@@ -13,6 +13,7 @@ Nuvio Flux is an unofficial, free, open-source Nuvio client for LG webOS televis
 - **Side-by-side safe.** Uses its own package ID (`com.nuvioflux.app`), so it installs alongside Nuvio Native without overwriting it.
 - **Focused on quick iteration.** Starts a clean `0.1.x` line for testing fixes, UI polish, and real-world TV feedback.
 - **Upstream-friendly.** Pulls improvements from `Rofocale11/nuvio-native` when ready, while keeping all Flux issues, releases, and Homebrew feed isolated here.
+- **Respects addon stream order.** Streams returned by addons such as AIOStreams keep their original array order instead of being re-sorted internally.
 
 > **Early testing notice:** Nuvio Flux is actively maintained for personal testing first and open to anyone who wants to try it. If you hit a problem, open an issue in this repository (not upstream).
 

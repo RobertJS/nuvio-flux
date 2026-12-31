@@ -386,7 +386,7 @@ pub fn start_login() -> Result<DeviceLogin> {
         "p_device_nonce": device_nonce,
         "p_redirect_base_url": redirect,
         "p_device_type": "tv",
-        "p_device_name": "LG webOS TV (Nuvio Native)",
+        "p_device_name": "LG webOS TV (Nuvio Flux)",
     });
     let (status, v) = call(&c, "POST", "/rest/v1/rpc/start_device_login_session", Some(&anon.access_token), Some(&body), false)?;
     let (code, user_code, qr_url, interval) = if (200..300).contains(&status) {
@@ -400,7 +400,7 @@ pub fn start_login() -> Result<DeviceLogin> {
     } else {
         // Older backends only have the TV-specific RPC.
         let legacy_redirect = if c.tv_login_base_url.is_empty() { redirect.clone() } else { c.tv_login_base_url.clone() };
-        let body = json!({"p_device_nonce": device_nonce, "p_redirect_base_url": legacy_redirect, "p_device_name": "LG webOS TV (Nuvio Native)"});
+        let body = json!({"p_device_nonce": device_nonce, "p_redirect_base_url": legacy_redirect, "p_device_name": "LG webOS TV (Nuvio Flux)"});
         let row = first_row(ok(call(&c, "POST", "/rest/v1/rpc/start_tv_login_session", Some(&anon.access_token), Some(&body), false)?)?);
         (
             str_field(&row, &["device_code", "deviceCode", "code"]),
