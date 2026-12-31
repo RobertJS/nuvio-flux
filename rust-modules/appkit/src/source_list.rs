@@ -25,31 +25,18 @@ pub fn seeders_fact(seeders: Option<u32>) -> Option<String> {
 }
 
 fn flatten_lines(raw: &str) -> String {
-    raw.lines()
-        .map(str::trim)
-        .filter(|l| !l.is_empty())
-        .collect::<Vec<_>>()
-        .join(" · ")
+    let mut out = String::with_capacity(raw.len());
+    for line in raw.lines().map(str::trim).filter(|l| !l.is_empty()) {
+        if !out.is_empty() {
+            out.push_str(" · ");
+        }
+        out.push_str(line);
+    }
+    out
 }
 
-/// [`stream_row`] with the source named on it or not. A row on its OWN addon's page omits it —
-/// the page's title band already says whose streams these are.
-///
-/// Prefers addon-supplied `name` / `description` (for example AIOStreams' Formatter settings)
-/// when present, flattening newlines onto `" · "` for single-line TV rows; falls back to
-/// `filename`/`label` and generated technical facts when the addon omits them.
-pub fn stream_row_with(choice: &plx_plex::plex::nuvio::StreamChoice, addon: bool) -> Row {
-    let custom_name = choice
-        .name
-        .as_deref()
-        .map(flatten_lines)
-        .filter(|s| !s.is_empty());
-    let custom_desc = choice
-        .description
-        .as_deref()
-        .map(flatten_lines)
-        .filter(|s| !s.is_empty());
-    let mut facts = Vec::new();
+fn fallback_facts(choice: &plx_plex::plex::nuvio::StreamChoice, addon: bool) -> String {
+    let mut facts = Vec::with_capacity(8);
     // A P2P stream LEADS with its seeder count: whether anybody is still seeding decides whether
     // the stream plays at all.
     if let Some(fact) = seeders_fact(choice.seeders) {
@@ -70,22 +57,44 @@ pub fn stream_row_with(choice: &plx_plex::plex::nuvio::StreamChoice, addon: bool
     if addon {
         if let Some(addon) = &choice.addon { facts.push(addon.clone()); }
     }
-    let fallback_title = choice
-        .filename
+    facts.join(" · ")
+}
+
+/// [`stream_row`] with the source named on it or not. A row on its OWN addon's page omits it —
+/// the page's title band already says whose streams these are.
+///
+/// Prefers addon-supplied `name` / `description` (for example AIOStreams' Formatter settings)
+/// when present, flattening newlines onto `" · "` for single-line TV rows; falls back to
+/// `filename`/`label` and generated technical facts when the addon omits them.
+pub fn stream_row_with(choice: &plx_plex::plex::nuvio::StreamChoice, addon: bool) -> Row {
+    let custom_name = choice
+        .name
         .as_deref()
-        .filter(|name| !name.trim().is_empty())
-        .unwrap_or(&choice.label);
+        .map(flatten_lines)
+        .filter(|s| !s.is_empty());
+    let custom_desc = choice
+        .description
+        .as_deref()
+        .map(flatten_lines)
+        .filter(|s| !s.is_empty());
     let (title, detail) = match (custom_name, custom_desc) {
         (Some(name), Some(desc)) => (name, desc),
-        (Some(name), None) => (name, facts.join(" · ")),
+        (Some(name), None) => (name, fallback_facts(choice, addon)),
         (None, Some(desc)) => {
             if let Some((first, rest)) = desc.split_once(" · ") {
                 (first.to_string(), rest.to_string())
             } else {
-                (desc, facts.join(" · "))
+                (desc, fallback_facts(choice, addon))
             }
         }
-        (None, None) => (fallback_title.to_string(), facts.join(" · ")),
+        (None, None) => {
+            let fallback_title = choice
+                .filename
+                .as_deref()
+                .filter(|name| !name.trim().is_empty())
+                .unwrap_or(&choice.label);
+            (fallback_title.to_string(), fallback_facts(choice, addon))
+        }
     };
     Row::new(title).server_label().detail(detail).server_detail().marquee(plx_ui::marquee::ROW_FAST)
 }

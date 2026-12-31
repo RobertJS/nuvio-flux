@@ -70,16 +70,16 @@ pub struct Classified {
 /// and no longer reorders streams.
 pub fn rank(streams: &[Stream], runtime_secs: Option<u32>, torrent_server: Option<&str>, _audio_ok: &[String]) -> Vec<Classified> {
     // Enumerate before filtering so each entry keeps its raw arrival index for `/nuvio/select`.
-    let mut v: Vec<Classified> = streams
+    // Cap before collecting so oversized addon lists never clone/classify past `MAX_STREAMS`.
+    streams
         .iter()
         .enumerate()
         .filter_map(|(index, s)| {
             let url = playable_url(s, torrent_server)?;
             Some(Classified { info: classify(s, runtime_secs), stream: s.clone(), url, index })
         })
-        .collect();
-    v.truncate(MAX_STREAMS);
-    v
+        .take(MAX_STREAMS)
+        .collect()
 }
 
 fn res_class(h: Option<u32>) -> &'static str {
@@ -97,11 +97,18 @@ fn container_of(c: &Classified) -> String {
     if let Some(x) = &c.info.container {
         return x.clone();
     }
-    let name = c.info.filename.clone().or_else(|| c.stream.behavior_hints.filename.clone()).unwrap_or_else(|| c.url.clone());
+    let name = c
+        .info
+        .filename
+        .as_deref()
+        .or(c.stream.behavior_hints.filename.as_deref())
+        .unwrap_or(&c.url);
     let path = name.split(['?', '#']).next().unwrap_or("").to_ascii_lowercase();
-    for ext in ["mkv", "mp4", "m4v", "webm", "avi", "ts", "m2ts", "mov"] {
-        if path.ends_with(&format!(".{ext}")) {
-            return if ext == "m4v" { "mp4".into() } else { ext.into() };
+    if let Some((_, ext)) = path.rsplit_once('.') {
+        match ext {
+            "mkv" | "mp4" | "webm" | "avi" | "ts" | "m2ts" | "mov" => return ext.into(),
+            "m4v" => return "mp4".into(),
+            _ => {}
         }
     }
     if path.ends_with(".m3u8") || path.contains("/hls") {
