@@ -1646,16 +1646,12 @@ fn the_more_menu_asks_for_streams_and_swaps_its_quality_row_when_they_land() {
     assert!(keys.contains(&MoreRow::OpenStreams.key().0), "the Streams row is offered");
     assert!(!keys.contains(&MoreRow::OpenQuality.key().0), "no contradictory Quality row");
 
-    // Both levels are reached by the engine's Activate, exactly as a viewer's OK/click is.
+    // Single addon (Torrentio): activating Streams shows the stream rows directly without an
+    // intermediate addon folder page.
     let _ = step(&mut page, ScreenEvent::Activate(MoreRow::OpenStreams.key().0));
     assert_eq!(
         match page.panel() { Panel::More(p) => p.page(), _ => None },
         Some(MorePage::Streams)
-    );
-    let _ = step(&mut page, ScreenEvent::Activate(MoreRow::OpenAddon(0).key().0));
-    assert_eq!(
-        match page.panel() { Panel::More(p) => p.page(), _ => None },
-        Some(MorePage::Addon(0))
     );
     let (_, out) = step(&mut page, ScreenEvent::Activate(MoreAction::NuvioStream(3).key().0));
     assert!(out.iter().any(|e| matches!(

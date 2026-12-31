@@ -1736,7 +1736,7 @@
     "description": "Settings, account, onboarding or privacy UI: settings.update_check.title"
   },
   "settings.update_check.detail": {
-    "value": "Check every 12 hours for a newer release of Plyn. Never downloads or installs automatically.",
+    "value": "Check every 6 hours for a newer release of Plyn. Never downloads or installs automatically.",
     "description": "Settings, account, onboarding or privacy UI: settings.update_check.detail"
   },
   "settings.about.heading": {

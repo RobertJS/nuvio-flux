@@ -410,7 +410,7 @@
   "settings.playback.receiver_audio.off": "关闭",
   "settings.playback.subtitle_position.auto": "自动",
   "settings.update_check.title": "检查更新",
-  "settings.update_check.detail": "每 12 小时检查是否有新版 Plyn 发布。不会自动下载或安装任何内容。",
+  "settings.update_check.detail": "每 6 小时检查是否有新版 Plyn 发布。不会自动下载或安装任何内容。",
   "settings.about.heading": "Płyń",
   "settings.legal.privacy.watch_party": "WATCH PARTY",
   "settings.legal.privacy.watch_party_body": "Watch Party 让不同地点的人一起观看同一部影片，各自播放自己的副本。它基于开放协议 Open Watch Party 及其公共中继运行，这些中继按 Open Watch Party 隐私声明（openwatch.party/privacy）运营。只有在此电视上显示其声明并由你选择“继续”后，Plyn 才会连接它们。创建房间时，Plyn 会同时连接所有公共中继，因此每个中继都会短暂看到此电视的 IP 地址；加入房间时只连接持有该房间的中继。该中继会接收其他人看到的你的名字（截取至 32 个字符的 Plex 个人资料名称）、应用名称和版本，以及你在房间中的状态：你是否为主持人、是否已连接、播放器状态、你的副本是否与房间一致及其时长相差多少，还有播放偏移。你主持时，它还会接收你正在播放内容的描述：类型、标题和年份、目录标识符；剧集则包括剧名、季数和集数；以及时长、你副本的大小和文件名。房间里的每个人都会收到相同的信息，但不会收到你的 IP 地址，中继仅在内存中保留该地址。在主持人锁定房间前，任何持有房间代码的人都可以加入。Plyn 的开发者不会收到其中任何信息，房间代码、名字和标题也绝不会写入事件日志。",
