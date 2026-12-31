@@ -2,10 +2,11 @@
 
 <!-- Fork Nuvio: this notice ships inside com.nuvionative.app. Upstream's opening described
 a Plex client under a different app id; a recipient of THIS package must be told what they got. -->
-This file accompanies the **Nuvio Native** application package (`com.nuvionative.app`), a fork of
-PlxNative (GPL-3.0-or-later) that browses and plays Stremio addon streams through an in-process
+This file accompanies the **Nuvio Flux** application package (`com.nuvioflux.app`), a fork of
+Nuvio Native (`com.nuvionative.app`) and PlxNative (GPL-3.0-or-later) that browses and plays Stremio addon streams through an in-process
 PMS-dialect shim on LG webOS televisions. Nuvio Native is Copyright (c) 2026 Rofocale11 and is
-distributed under GPL-3.0-or-later (see `LICENSE`); upstream PlxNative is Copyright (c) 2026 Gleb
+distributed under GPL-3.0-or-later (see `LICENSE`); Nuvio Flux (`RobertJS/nuvio-flux`) is a fork
+of Nuvio Native distributed under the same license; upstream PlxNative is Copyright (c) 2026 Gleb
 Linnik, whose attribution and licence election are preserved in `LICENSING.md` and
 `licenses/PlxNative-historical-MIT.txt`. The brand reservation and non-affiliation statements are
 in `TRADEMARKS.md`, alongside them in both the repository and this package. Section 2.8 documents

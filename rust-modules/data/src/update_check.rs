@@ -12,10 +12,10 @@ use serde::de::IgnoredAny;
 use serde::{Deserialize, Serialize};
 
 /// Production endpoint hosting the static stable-release pointer.
-// Nuvio Native: reuse the manifest asset the fork already attaches to every stable release.
-pub const DEFAULT_ENDPOINT: &str = "https://github.com/Rofocale11/nuvio-native/releases/latest/download/com.nuvionative.app.manifest.json";
+// Nuvio Flux: reuse the manifest asset this fork attaches to every stable release.
+pub const DEFAULT_ENDPOINT: &str = "https://github.com/RobertJS/nuvio-flux/releases/latest/download/com.nuvioflux.app.manifest.json";
 /// Fallback URL shown in the update panel when a feed omits `release_url` or fails host checks.
-pub const FALLBACK_RELEASE_URL: &str = "https://github.com/Rofocale11/nuvio-native/releases";
+pub const FALLBACK_RELEASE_URL: &str = "https://github.com/RobertJS/nuvio-flux/releases";
 /// Minimum elapsed wall seconds between network checks (12 hours).
 pub const CHECK_INTERVAL_S: i64 = 12 * 60 * 60;
 /// Minimum elapsed monotonic milliseconds between network checks (12 hours).
@@ -207,12 +207,12 @@ impl Feed {
             version: Option<String>,
         }
         let wire: ManifestWire = serde_json::from_slice(bytes).ok()?;
-        if wire.id.as_deref() != Some("com.nuvionative.app") {
+        if wire.id.as_deref() != Some("com.nuvioflux.app") {
             return None;
         }
         let version = AppVersion::parse_release(&wire.version?)?;
         let release_url = Some(format!(
-            "https://github.com/Rofocale11/nuvio-native/releases/tag/v{version}"
+            "https://github.com/RobertJS/nuvio-flux/releases/tag/v{version}"
         ));
         Some(FeedAnswer::Latest(Self { version, release_url }))
     }
@@ -220,8 +220,8 @@ impl Feed {
 
 /// Keep `url` iff it is printable ASCII without whitespace/quotes/backslashes, fits within
 /// [`RELEASE_URL_BYTE_LIMIT`], uses `https://` with no userinfo or explicit port, has no path
-/// traversal segments, and points either to `https://rofocale11.github.io/nuvio-native` (or any
-/// path on it) or to `https://github.com/Rofocale11/nuvio-native/releases` (or a subpath under it).
+/// traversal segments, and points either to `https://robertjs.github.io/nuvio-flux` (or any
+/// path on it) or to `https://github.com/RobertJS/nuvio-flux/releases` (or a subpath under it).
 pub fn sanitize_release_url(url: &str) -> Option<String> {
     if url.len() > RELEASE_URL_BYTE_LIMIT {
         return None;
@@ -250,14 +250,14 @@ pub fn sanitize_release_url(url: &str) -> Option<String> {
     {
         return None;
     }
-    if host == "rofocale11.github.io" {
-        if path == "/nuvio-native" || path.starts_with("/nuvio-native/") {
+    if host == "robertjs.github.io" {
+        if path == "/nuvio-flux" || path.starts_with("/nuvio-flux/") {
             return Some(url.to_owned());
         }
         return None;
     }
     if host == "github.com" {
-        if path == "/Rofocale11/nuvio-native/releases" || path.starts_with("/Rofocale11/nuvio-native/releases/") {
+        if path == "/RobertJS/nuvio-flux/releases" || path.starts_with("/RobertJS/nuvio-flux/releases/") {
             return Some(url.to_owned());
         }
         return None;
@@ -1063,30 +1063,30 @@ mod tests {
 
     #[test]
     fn feed_parse_and_url_allowlist() {
-        let valid = br#"{"schema":1,"channel":"stable","version":"0.11.0","tag":"v0.11.0","published_at":"2026-12-10T00:00:00Z","release_url":"https://github.com/Rofocale11/nuvio-native/releases/tag/v0.11.0","extra":42}"#;
+        let valid = br#"{"schema":1,"channel":"stable","version":"0.11.0","tag":"v0.11.0","published_at":"2026-12-10T00:00:00Z","release_url":"https://github.com/RobertJS/nuvio-flux/releases/tag/v0.11.0","extra":42}"#;
         assert_eq!(
             Feed::parse(valid),
             Some(FeedAnswer::Latest(Feed {
                 version: v("0.11.0"),
-                release_url: Some("https://github.com/Rofocale11/nuvio-native/releases/tag/v0.11.0".into()),
+                release_url: Some("https://github.com/RobertJS/nuvio-flux/releases/tag/v0.11.0".into()),
             }))
         );
 
         // Nuvio Native: the release manifest already attached to every stable release is a
         // second accepted feed shape, and its release URL is derived from the reviewed version.
-        let manifest = br#"{"id":"com.nuvionative.app","version":"0.1.8","type":"native","title":"Nuvio Native","rootRequired":false,"ipkUrl":"com.nuvionative.app_0.1.8_arm.ipk"}"#;
+        let manifest = br#"{"id":"com.nuvioflux.app","version":"0.1.8","type":"native","title":"Nuvio Native","rootRequired":false,"ipkUrl":"com.nuvioflux.app_0.1.8_arm.ipk"}"#;
         assert_eq!(
             Feed::parse(manifest),
             Some(FeedAnswer::Latest(Feed {
                 version: v("0.1.8"),
-                release_url: Some("https://github.com/Rofocale11/nuvio-native/releases/tag/v0.1.8".into()),
+                release_url: Some("https://github.com/RobertJS/nuvio-flux/releases/tag/v0.1.8".into()),
             }))
         );
         let wrong_id = br#"{"id":"com.beb.plxnative","version":"0.11.0"}"#;
         assert_eq!(Feed::parse(wrong_id), None);
-        let manifest_pre = br#"{"id":"com.nuvionative.app","version":"0.1.9-rc.1"}"#;
+        let manifest_pre = br#"{"id":"com.nuvioflux.app","version":"0.1.9-rc.1"}"#;
         assert_eq!(Feed::parse(manifest_pre), None);
-        let manifest_no_version = br#"{"id":"com.nuvionative.app"}"#;
+        let manifest_no_version = br#"{"id":"com.nuvioflux.app"}"#;
         assert_eq!(Feed::parse(manifest_no_version), None);
 
         let unavail = br#"{"schema":1,"available":false}"#;
@@ -1111,34 +1111,34 @@ mod tests {
         assert_eq!(Feed::parse(&too_big), None);
 
         for good in [
-            "https://rofocale11.github.io/nuvio-native",
-            "https://github.com/Rofocale11/nuvio-native/releases",
-            "https://github.com/Rofocale11/nuvio-native/releases",
-            "https://github.com/Rofocale11/nuvio-native/releases/tag/v0.11.0",
+            "https://robertjs.github.io/nuvio-flux",
+            "https://github.com/RobertJS/nuvio-flux/releases",
+            "https://github.com/RobertJS/nuvio-flux/releases",
+            "https://github.com/RobertJS/nuvio-flux/releases/tag/v0.11.0",
         ] {
             assert_eq!(sanitize_release_url(good), Some(good.to_owned()), "{good}");
         }
         for rejected in [
-            "https://github.com/SomebodyElse/nuvio-native/releases/tag/v0.1.8",
+            "https://github.com/SomebodyElse/nuvio-flux/releases/tag/v0.1.8",
             "https://evil-nuvio.github.io/",
-            "https://rofocale11.github.io/nuvio-native.evil.com/",
-            "https://rofocale11.github.io/nuvio-native@evil.com/",
-            "https://github.com:8443/Rofocale11/nuvio-native/releases/tag/v0.11.0",
+            "https://robertjs.github.io/nuvio-flux.evil.com/",
+            "https://robertjs.github.io/nuvio-flux@evil.com/",
+            "https://github.com:8443/RobertJS/nuvio-flux/releases/tag/v0.11.0",
             "https://github.com/other/repo/releases/tag/v1.0.0",
-            "https://github.com/Rofocale11/nuvio-native/issues/1",
-            "https://github.com/Rofocale11/nuvio-native/releases-evil/v1.0.0",
-            "https://github.com/Rofocale11/nuvio-native/releases/../other",
-            "https://github.com/Rofocale11/nuvio-native/releases/%2e%2e/other",
-            "https://rofocale11.github.io/nuvio-native/install\n",
-            "https://rofocale11.github.io/nuvio-native/install path",
-            "https://rofocale11.github.io/nuvio-native/install\"quote",
+            "https://github.com/RobertJS/nuvio-flux/issues/1",
+            "https://github.com/RobertJS/nuvio-flux/releases-evil/v1.0.0",
+            "https://github.com/RobertJS/nuvio-flux/releases/../other",
+            "https://github.com/RobertJS/nuvio-flux/releases/%2e%2e/other",
+            "https://robertjs.github.io/nuvio-flux/install\n",
+            "https://robertjs.github.io/nuvio-flux/install path",
+            "https://robertjs.github.io/nuvio-flux/install\"quote",
         ] {
             assert_eq!(sanitize_release_url(rejected), None, "{rejected}");
         }
 
         // Oversized URL inside an otherwise valid <= 4 KiB feed is dropped so Stored::to_json
         // can never exceed STORED_BYTE_LIMIT and wipe saved preferences on reload.
-        let huge_url = format!("https://rofocale11.github.io/nuvio-native/{}", "a".repeat(4_000));
+        let huge_url = format!("https://robertjs.github.io/nuvio-flux/{}", "a".repeat(4_000));
         let huge_feed = format!(r#"{{"schema":1,"version":"0.11.0","release_url":"{huge_url}"}}"#);
         assert!(huge_feed.len() <= FEED_BYTE_LIMIT);
         assert_eq!(
@@ -1150,8 +1150,8 @@ mod tests {
         );
 
         let max_url = format!(
-            "https://rofocale11.github.io/nuvio-native/{}",
-            "a".repeat(RELEASE_URL_BYTE_LIMIT - "https://rofocale11.github.io/nuvio-native/".len())
+            "https://robertjs.github.io/nuvio-flux/{}",
+            "a".repeat(RELEASE_URL_BYTE_LIMIT - "https://robertjs.github.io/nuvio-flux/".len())
         );
         assert_eq!(max_url.len(), RELEASE_URL_BYTE_LIMIT);
         assert_eq!(sanitize_release_url(&max_url), Some(max_url.clone()));
@@ -1192,7 +1192,7 @@ mod tests {
             enabled: false,
             checked_at_s: Some(1_765_000_000),
             latest: Some(v("0.11.0")),
-            release_url: Some("https://github.com/Rofocale11/nuvio-native/releases/tag/v0.11.0".into()),
+            release_url: Some("https://github.com/RobertJS/nuvio-flux/releases/tag/v0.11.0".into()),
             toasted: Some(v("0.11.0")),
             seen: Some(v("0.10.9")),
         };
@@ -1301,7 +1301,7 @@ mod tests {
                 latest: Some(v("0.11.0")),
                 toasted: Some(v("0.11.0")),
                 seen: Some(v("0.11.0")),
-                release_url: Some("https://github.com/Rofocale11/nuvio-native/releases".into()),
+                release_url: Some("https://github.com/RobertJS/nuvio-flux/releases".into()),
             }),
             &mut fx2,
         );
@@ -1480,7 +1480,7 @@ mod tests {
                 now_s: Some(101),
                 result: Ok(FeedAnswer::Latest(Feed {
                     version: v("0.10.0"),
-                    release_url: Some("https://github.com/Rofocale11/nuvio-native/releases/tag/v0.10.0".into()),
+                    release_url: Some("https://github.com/RobertJS/nuvio-flux/releases/tag/v0.10.0".into()),
                 })),
             },
             &mut fx,
@@ -1494,7 +1494,7 @@ mod tests {
                 current: v("0.10.0-rc.1"),
                 latest: v("0.10.0"),
                 dot: true,
-                release_url: Some("https://github.com/Rofocale11/nuvio-native/releases/tag/v0.10.0".into()),
+                release_url: Some("https://github.com/RobertJS/nuvio-flux/releases/tag/v0.10.0".into()),
             })
         );
         fx.clear();

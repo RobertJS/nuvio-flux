@@ -12,10 +12,10 @@ the hash on the television, where a mismatch is invisible until install time.
 Usage::
 
     python3 ci/nuvio_homebrew.py --selftest
-    python3 ci/nuvio_homebrew.py --ipk release/com.nuvionative.app_0.1.1_arm.ipk \\
-        --manifest release/com.nuvionative.app.manifest.json \\
+    python3 ci/nuvio_homebrew.py --ipk release/com.nuvioflux.app_0.1.1_arm.ipk \\
+        --manifest release/com.nuvioflux.app.manifest.json \\
         --sha release/ipk.sha256 --tag v0.1.1 \\
-        --repo Rofocale11/nuvio-native --out _site
+        --repo RobertJS/nuvio-flux --out _site
 """
 from __future__ import annotations
 
@@ -29,9 +29,9 @@ import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-PACKAGE_ID = "com.nuvionative.app"
-TITLE = "Nuvio Native"
-SHORT_DESCRIPTION = "Unofficial Nuvio client for webOS TVs — native UI, no browser. GPL-3.0-or-later"
+PACKAGE_ID = "com.nuvioflux.app"
+TITLE = "Nuvio Flux"
+SHORT_DESCRIPTION = "LG webOS Stremio/Nuvio client — side-by-side fork of Nuvio Native"
 MANIFEST_NAME = f"{PACKAGE_ID}.manifest.json"
 REPO_JSON = "repo.json"
 DESCRIPTION_HTML = "description.html"
@@ -128,11 +128,12 @@ def description_html(*, version: str, tag: str, repo: str) -> str:
     source = f"https://github.com/{esc(repo, quote=True)}"
     issues = f"https://github.com/{esc(repo, quote=True)}/issues/new"
     return "\n".join([
-        "<p><strong>Nuvio Native</strong> — fast, unofficial Nuvio client for LG webOS TVs. "
-        "Native 60 fps GPU UI, 4K HEVC/Dolby Vision, no Chromium or WebView.</p>",
+        "<p><strong>Nuvio Flux</strong> — a side-by-side LG webOS fork of Nuvio Native focused on "
+        "quick fixes, testing, and open feedback. Native 60 fps GPU UI, 4K HEVC/Dolby Vision, "
+        "no Chromium or WebView.</p>",
         "<p><strong>What you get</strong></p>",
         "<p>Addon-powered library — movies, shows, catalogs and search from the addons you install.</p>",
-        "<p>Native torrent playback — an in-process C engine with a bounded 32 MiB window; no Node "
+        "<p>Native torrent playback — an in-process Rust engine (seedpipe) with bounded memory; no Node "
         "server and no companion service.</p>",
         "<p>Rich detail pages — cast &amp; crew, trailers, collections and person pages from TMDB, "
         "with artwork from PostersPlus.</p>",
@@ -142,7 +143,8 @@ def description_html(*, version: str, tag: str, repo: str) -> str:
         "PINs, resume and Up Next.</p>",
         "<p>Real diagnostics — live peers, delivery rate, buffer and engine statistics in one panel.</p>",
         "<p><strong>Attribution</strong></p>",
-        "<p>Nuvio Native — free software under GPL-3.0-or-later; a fork of Płyń (formerly PlxNative) with upstream "
+        "<p>Nuvio Flux — free software under GPL-3.0-or-later; a fork of Nuvio Native "
+        "(Rofocale11/nuvio-native) and Płyń (formerly PlxNative) with upstream "
         "© Gleb Linnik and contributors.</p>",
         "<p>This product uses the TMDB API but is not endorsed or certified by TMDB. · "
         "www.themoviedb.org</p>",
@@ -210,7 +212,7 @@ def selftest() -> None:
             "ipkSize": 64,
             "installedSize": 128,
             "iconUri": "https://example.invalid/icon160.png",
-            "sourceUrl": "https://github.com/Rofocale11/nuvio-native",
+            "sourceUrl": "https://github.com/RobertJS/nuvio-flux",
         }
         sha_text = f"{digest}  {ipk.name}\n"
 
@@ -219,15 +221,15 @@ def selftest() -> None:
             mutate(candidate)
             try:
                 checked_manifest(candidate, ipk=ipk, sha_text=sha_text,
-                                 tag="v0.1.1", repo="Rofocale11/nuvio-native")
+                                 tag="v0.1.1", repo="RobertJS/nuvio-flux")
             except SystemExit:
                 return True
             return False
 
         manifest = checked_manifest(good, ipk=ipk, sha_text=sha_text,
-                                    tag="v0.1.1", repo="Rofocale11/nuvio-native")
+                                    tag="v0.1.1", repo="RobertJS/nuvio-flux")
         check(manifest["ipkUrl"] ==
-              f"https://github.com/Rofocale11/nuvio-native/releases/download/v0.1.1/{ipk.name}",
+              f"https://github.com/RobertJS/nuvio-flux/releases/download/v0.1.1/{ipk.name}",
               "ipkUrl was not made absolute against the release")
         check(manifest["ipkHash"]["sha256"] == digest, "good manifest was modified")
 
@@ -241,25 +243,25 @@ def selftest() -> None:
         check(refused(lambda m: m.pop("installedSize")), "missing installedSize accepted")
         try:
             checked_manifest(good, ipk=ipk, sha_text="00 " + ipk.name,
-                             tag="v0.1.1", repo="Rofocale11/nuvio-native")
+                             tag="v0.1.1", repo="RobertJS/nuvio-flux")
         except SystemExit:
             pass
         else:
             raise AssertionError("published sha256 disagreement accepted")
 
-        files = build_files(manifest, tag="v0.1.1", repo="Rofocale11/nuvio-native",
-                            origin=site_origin("Rofocale11/nuvio-native"))
+        files = build_files(manifest, tag="v0.1.1", repo="RobertJS/nuvio-flux",
+                            origin=site_origin("RobertJS/nuvio-flux"))
         check(set(files) == {REPO_JSON, MANIFEST_NAME, DESCRIPTION_HTML, INDEX_HTML},
               "unexpected feed file set")
-        origin = site_origin("Rofocale11/nuvio-native")
-        check(origin == "https://rofocale11.github.io/nuvio-native",
+        origin = site_origin("RobertJS/nuvio-flux")
+        check(origin == "https://robertjs.github.io/nuvio-flux",
               "the derived Pages URL is not the fork's github.io URL")
         index = json.loads(files[REPO_JSON])
         check(len(index["packages"]) == 1 and
               index["packages"][0]["manifestUrl"] == origin + "/" + MANIFEST_NAME,
               "repo.json does not point at the fork's manifest")
         check("&lt;" in description_html(version="<x>", tag="v0.1.1",
-                                         repo="Rofocale11/nuvio-native"),
+                                         repo="RobertJS/nuvio-flux"),
               "description does not escape interpolated values")
         out = root / "site"
         write_files(out, files)

@@ -6,9 +6,9 @@ body:
   - type: markdown
     attributes:
       value: |
-        Thanks for telling me how Nuvio Native runs on your television. A report that it works is as useful as one that fails: the [compatibility list](https://github.com/Rofocale11/nuvio-native/blob/nuvio-native/docs/nuvio/COMPATIBILITY.md) is built from these.
+        Thanks for telling me how Nuvio Flux runs on your television. A report that it works is as useful as one that fails: the [compatibility list](https://github.com/RobertJS/nuvio-flux/blob/nuvio-native/docs/nuvio/COMPATIBILITY.md) is built from these.
 
-        If something is **broken** (video never starts, the app closes, sign-in fails), please use the [bug report form](https://github.com/Rofocale11/nuvio-native/issues/new?template=bug_report.yml) instead, so it gets tracked and fixed.
+        If something is **broken** (video never starts, the app closes, sign-in fails), please use the [bug report form](https://github.com/RobertJS/nuvio-flux/issues/new?template=bug_report.yml) instead, so it gets tracked and fixed.
   - type: input
     id: tv-model
     attributes:

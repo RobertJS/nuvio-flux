@@ -60,10 +60,10 @@ Plex client, and do not reuse upstream's release history as if it were this prod
 
 - **Plays video, verified by watching it — <model year> LG sets.** <The one television: model, platform release, what LG markets it as, and what was run on it before this release.>
 - **Plays video, reported by someone else — <model year>.** <who reported it as a profile link — `[name](https://github.com/name)`, never a GitHub mention — which set, which platform release, which version they ran, the date, and a link to the report.>
-- **Starts, and nothing further is known — every other firmware from webOS <N> up.** The loader resolves this binary's libraries and symbols against the firmware images webosbrew has at <N> or newer. That grades startup and says nothing about whether video plays; the matrix is in the [technical audit](https://github.com/Rofocale11/nuvio-native/blob/nuvio-native/docs/nuvio/release-audits/vX.Y.Z.md).
+- **Starts, and nothing further is known — every other firmware from webOS <N> up.** The loader resolves this binary's libraries and symbols against the firmware images webosbrew has at <N> or newer. That grades startup and says nothing about whether video plays; the matrix is in the [technical audit](https://github.com/RobertJS/nuvio-flux/blob/nuvio-native/docs/nuvio/release-audits/vX.Y.Z.md).
 - **Does not start — webOS <M> and older.** Symbols the app needs are missing there, so the process is killed before anything appears.
 
-If your set is in the middle two groups, [tell us what happened](https://github.com/Rofocale11/nuvio-native/issues). It working is as useful a report as it failing.
+If your set is in the middle two groups, [tell us what happened](https://github.com/RobertJS/nuvio-flux/issues). It working is as useful a report as it failing.
 
 <!-- CONDITIONAL. Actual defects in THIS version, with a trajectory. Not product decisions. -->
 ## Known issues
@@ -73,7 +73,7 @@ If your set is in the middle two groups, [tell us what happened](https://github.
 <!-- CONDITIONAL. Only when a report from hardware or a network nobody here has would change what we know. -->
 ## Help test this release
 
-**<If you have X, try Y.>** <What changed on that path, and that nobody has run it there.> [Open an issue](https://github.com/Rofocale11/nuvio-native/issues). It working is as useful a report as it failing.
+**<If you have X, try Y.>** <What changed on that path, and that nobody has run it there.> [Open an issue](https://github.com/RobertJS/nuvio-flux/issues). It working is as useful a report as it failing.
 
 <!-- ALWAYS. Fixed shape — the invariant part of installing lives in the README. -->
 ## Installing
@@ -86,6 +86,6 @@ Nothing in this distribution chain is signed, so this sha256 is what tells you t
 __IPK_SHA256__  com.nuvionative.app_X.Y.Z_arm.ipk
 ```
 
-This fork is Nuvio Native, a fork of Płyń (formerly PlxNative) under GPL-3.0-or-later; upstream's © Gleb Linnik attribution, the TMDB notice and mark, and the BetterPosters credit are preserved. This package bundles FFmpeg under LGPL-2.1-or-later and its complete corresponding source is attached to this release. Exactly what was built, verified and shipped is in the [technical audit for vX.Y.Z](https://github.com/Rofocale11/nuvio-native/blob/nuvio-native/docs/nuvio/release-audits/vX.Y.Z.md).
+This fork is Nuvio Native, a fork of Płyń (formerly PlxNative) under GPL-3.0-or-later; upstream's © Gleb Linnik attribution, the TMDB notice and mark, and the BetterPosters credit are preserved. This package bundles FFmpeg under LGPL-2.1-or-later and its complete corresponding source is attached to this release. Exactly what was built, verified and shipped is in the [technical audit for vX.Y.Z](https://github.com/RobertJS/nuvio-flux/blob/nuvio-native/docs/nuvio/release-audits/vX.Y.Z.md).
 
 <!-- GitHub appends "**Full Changelog**: vA.B.C...vX.Y.Z" after this file. Never type it yourself. -->

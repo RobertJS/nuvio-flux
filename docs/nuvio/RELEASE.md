@@ -1,7 +1,13 @@
-# Releasing Nuvio Native
+# Releasing Nuvio Flux
 
-The short version, written for this fork's actual workflow. You do **not** use upstream's
-`release.yml`. Everything you need is `.github/workflows/build-ipk.yml`, already fork-owned.
+The short version, written for this fork (`RobertJS/nuvio-flux`, forked from `Rofocale11/nuvio-native`).
+You do **not** use upstream's `release.yml`. Everything you need is `.github/workflows/build-ipk.yml`
+and `.github/workflows/homebrew-repo.yml`.
+
+Before running CI in this fork, configure:
+- Repository secret **`TMDB_API_KEY`** (Settings → Secrets and variables → Actions).
+- **GitHub Pages** with Source set to **GitHub Actions** (Settings → Pages), so `homebrew-repo.yml`
+  can publish `https://robertjs.github.io/nuvio-flux/repo.json`.
 
 **CI** just means "GitHub runs a build for you on a cloud machine when something happens." For you,
 that something is either pressing a button or pushing a `v*` tag. The recipe is `build-ipk.yml`;
@@ -77,8 +83,9 @@ copies and the tag always carry the same number.
 ## The five steps
 
 1. **Version.** Bump all three together: `pkg/appinfo.json`, `ipkroot/ctl/control`,
-   `rust-modules/Cargo.toml`. The tree is at **0.1.7**; later releases increment this fork's own
-   0.1.x line. The owner decided on 2026-11-29 that the line starts at 0.1.0; the upstream lineage
+   `rust-modules/Cargo.toml`. Nuvio Flux starts its own **0.1.0** line with package ID
+   `com.nuvioflux.app` (forked from upstream `Rofocale11/nuvio-native` `0.1.9`); later releases
+   increment this fork's line. For v0.1.0 the number was **lower**
    is recorded in `MERGE-AUDIT.md`, not in the version string. For v0.1.0 the number was **lower**
    than the installed manual 0.10.0 build, so its note told upgraders to remove it first; and
    upstream's Plex v0.1.0 note and audit occupied the two gate paths, so that release's preparation
@@ -99,7 +106,7 @@ copies and the tag always carry the same number.
    Then `git tag vX.Y.Z` and `git push origin vX.Y.Z`. Watch Actions → build-ipk. If the run is
    red, fix it and make a new tag — a public stable tag is never deleted or reused.
 5. **Publish and install.** The workflow attaches the `.ipk`, `ipk.sha256` and the Homebrew
-   Channel manifest `com.nuvionative.app.manifest.json` to the Release. Its body is rendered by
+   Channel manifest `com.nuvioflux.app.manifest.json` to the Release. Its body is rendered by
    CI from the committed note at the gate path (`dist/body.md`: leading heading stripped,
    `__IPK_SHA256__` already substituted with the built `.ipk` hash; `generate_release_notes: true`
    only appends GitHub's generated notes after it), so no manual Release-body edit is needed.

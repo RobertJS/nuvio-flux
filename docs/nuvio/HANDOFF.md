@@ -3,16 +3,17 @@
 ## Current status
 
 Everything from "Build and TV" below is the original 2026-10-10 snapshot, kept as history. The
-product branch is `nuvio-native` in https://github.com/Rofocale11/nuvio-native; the authoritative
-old fork is https://github.com/Rofocale11/nuvio-native-old (branch `nuvio-native`), pinned in
+product branch is `nuvio-native` in https://github.com/RobertJS/nuvio-flux (forked from
+https://github.com/Rofocale11/nuvio-native; the earlier historical fork is
+https://github.com/Rofocale11/nuvio-native-old, branch `nuvio-native`), pinned in
 `MERGE-AUDIT-HISTORY.md`. The current upstream merge point and its gate results are in
-`MERGE-AUDIT.md`. The first public fork release was v0.1.0 and the current release is v0.1.7;
-`RELEASE.md` records the runbook. The shipping engine is vendored seedpipe 1.5.2. Facts that
+`MERGE-AUDIT.md`. The first public Nuvio Native release was v0.1.0 and the inherited version is
+v0.1.9; `RELEASE.md` records the runbook. The shipping engine is vendored seedpipe 1.5.2. Facts that
 supersede the snapshot:
 
-- Stable builds are **v0.1.7**: `pkg/appinfo.json` and `rust-modules/Cargo.toml` carry it and the
-  stable IPK is `pkg/com.nuvionative.app_0.1.7_arm.ipk`. Debug builds emit
-  `pkg/com.nuvionative.app.debug_0.1.7_arm.ipk`. App id is `com.nuvionative.app` (debug `.debug`);
+- Stable builds are **v0.1.0**: `pkg/appinfo.json` and `rust-modules/Cargo.toml` carry it and the
+  stable IPK is `pkg/com.nuvioflux.app_0.1.0_arm.ipk`. Debug builds emit
+  `pkg/com.nuvioflux.app.debug_0.1.0_arm.ipk`. App id is `com.nuvioflux.app` (debug `.debug`);
   `requiredPermissions` is empty. The 0.8.0 names below are historical.
 - Every durable record is in **one `nuvio.redb`** — no DB8, no `plxstorage` helper, no DB8
   permission grant. Self-heal quarantines unreadable canonical records; a 50 MiB soft budget
@@ -65,10 +66,9 @@ supersede the snapshot:
   have host regression pins, and the IntroDB marker path was also confirmed on the owner's set; their
   device evidence is in `release-audits/v0.1.1.md` (and `v0.1.2.md`), not `VALIDATION.md`.
 
-Repo / current fork: https://github.com/Rofocale11/nuvio-native. Commit as
-`Rofocale11 <131918567+Rofocale11@users.noreply.github.com>` with no AI
-attribution lines. Never modify the installed `space.nuvio.webos` app. Never print
-or commit addon URLs or `rust-modules/stremio/nuvio.local.env`.
+Repo / current fork: https://github.com/RobertJS/nuvio-flux (upstream remote:
+https://github.com/Rofocale11/nuvio-native, push disabled). Never modify the installed
+`space.nuvio.webos` app. Never print or commit addon URLs or `rust-modules/stremio/nuvio.local.env`.
 
 Read `ARCHITECTURE.md` and `PLAYBACK.md` for the system and decoder contracts, and `PMSSHIM.md`
 for the end-to-end shim walkthrough and the current artwork behavior.

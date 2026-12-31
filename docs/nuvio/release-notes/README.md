@@ -16,7 +16,7 @@ fork note can and must be graded with it before the version bump.
 - **Do not hard-wrap prose.** One source line per paragraph or list item, however long. GitHub
   wraps it. Fenced code and HTML comments are excluded from this check.
 - **Links must be absolute.** A release body resolves no repository-relative path. Use
-  `https://github.com/Rofocale11/nuvio-native/...` and full external URLs.
+  `https://github.com/RobertJS/nuvio-flux/...` and full external URLs.
 - **No emoji.** The em dash, ellipsis and arrow used elsewhere in the repo are fine.
 - **No `@mentions`.** GitHub lists mentioned people as release contributors. Write a profile link:
   `[name](https://github.com/name)`.

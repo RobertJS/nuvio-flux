@@ -9,7 +9,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        This form is for something that is **broken**. If Nuvio Native works on your TV, please [tell me in Discussions](https://github.com/Rofocale11/nuvio-native/discussions/new?category=compatibility) instead; those reports feed the [compatibility list](https://github.com/Rofocale11/nuvio-native/blob/nuvio-native/docs/nuvio/COMPATIBILITY.md).
+        This form is for something that is **broken**. If Nuvio Flux works on your TV, please [tell me in Discussions](https://github.com/RobertJS/nuvio-flux/discussions/new?category=compatibility) instead; those reports feed the [compatibility list](https://github.com/RobertJS/nuvio-flux/blob/nuvio-native/docs/nuvio/COMPATIBILITY.md).
   - type: input
     id: tv-model
     attributes:

@@ -32,7 +32,7 @@ mod legal_tmdb;
 /// **The one contact address the application prints.**
 /// Fork Nuvio: the fork has no upstream support mailbox, so the single contact point is the
 /// project's GitHub Issues. `screens::consent` imports it for the consent ID pages.
-pub const CONTACT_URL: &str = "github.com/Rofocale11/nuvio-native/issues";
+pub const CONTACT_URL: &str = "github.com/RobertJS/nuvio-flux/issues";
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Page {
@@ -678,7 +678,7 @@ mod tests {
             let body = plx_os::i18n::msg::settings_legal_privacy_updates_body_in(&locale);
             let settings_word = plx_os::i18n::msg::settings_account_settings_in(&locale);
             for kept in [
-                "github.com/Rofocale11/nuvio-native/releases/latest/download/com.nuvionative.app.manifest.json",
+                "github.com/RobertJS/nuvio-flux/releases/latest/download/com.nuvioflux.app.manifest.json",
                 "12",
                 "GitHub Pages",
                 "User-Agent",
@@ -847,7 +847,7 @@ mod tests {
         // where it used to name BetterPosters.
         assert!(PRIVACY.contains("PostersPlus"));
         assert!(!PRIVACY.to_ascii_lowercase().contains("plex"), "the policy describes no Plex service");
-        assert!(PRIVACY.contains("github.com/Rofocale11/nuvio-native"));
+        assert!(PRIVACY.contains("github.com/RobertJS/nuvio-flux"));
         assert!(!TRADEMARKS.contains("used under licence"));
     }
 
