@@ -329,6 +329,8 @@ pub enum Event {
     },
     MenuShown,
     Enabled(bool),
+    /// Fork Nuvio: user pressed Settings > Homebrew Channel while no offer is cached; check immediately.
+    CheckNow,
     Erased,
     Persisted {
         tag: u64,
@@ -373,6 +375,7 @@ struct State {
     policy: Policy,
     phase: Phase,
     check_wanted: bool,
+    force_check: bool,
     main_ui_shown: bool,
     playing: bool,
     uptime_ms: u64,
@@ -454,6 +457,7 @@ impl UpdateCheck {
                     pending_enabled: None,
                 },
                 check_wanted: false,
+                force_check: false,
                 main_ui_shown: false,
                 playing: false,
                 uptime_ms: 0,
@@ -532,6 +536,10 @@ impl UpdateCheck {
         match ev {
             Event::Booted => {
                 self.state.check_wanted = true;
+            }
+            Event::CheckNow => {
+                self.state.check_wanted = true;
+                self.state.force_check = true;
             }
             Event::Resumed => {
                 self.state.check_wanted = true;
@@ -686,16 +694,19 @@ impl UpdateCheck {
 
                 let mut fetch_started = false;
                 if self.state.check_wanted {
+                    let forced = self.state.force_check;
+                    self.state.force_check = false;
                     let should_fetch = stored.enabled
                         && self.state.policy.checks
                         && in_flight_fetch.is_none()
-                        && is_due(
-                            stored,
-                            self.state.uptime_ms,
-                            *last_attempt_uptime_ms,
-                            *last_attempt_s,
-                            now_s,
-                        );
+                        && (forced
+                            || is_due(
+                                stored,
+                                self.state.uptime_ms,
+                                *last_attempt_uptime_ms,
+                                *last_attempt_s,
+                                now_s,
+                            ));
                     self.state.check_wanted = false;
                     if should_fetch {
                         self.state.next_tag = self.state.next_tag.wrapping_add(1);

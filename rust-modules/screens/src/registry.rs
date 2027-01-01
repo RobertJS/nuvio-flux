@@ -2126,6 +2126,8 @@ pub enum LoopReq {
     UpdateNoticeSeen,
     /// User chose "Update available" in the Account menu: try HBC first, else open `UpdatePanel`.
     OpenUpdate,
+    /// Fork Nuvio: user pressed Settings > System > Clear image cache.
+    ClearImageCache,
     /// Open a host-provided extension screen (`AppArg::Extension(kind)`).
     OpenExtension(u32),
     /// An action emitted by an active extension screen (`ExtensionScreen::step`).

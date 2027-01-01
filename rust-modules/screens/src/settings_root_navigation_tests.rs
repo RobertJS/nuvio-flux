@@ -1215,4 +1215,12 @@ fn the_update_check_row_respects_store_gate_and_emits_toggle_without_pushing() {
         out.iter().any(|s| matches!(s.fx, Fx::App(AppFx::Loop(crate::registry::LoopReq::OpenUpdate)))),
         "activating Homebrew Channel emits OpenUpdate"
     );
+
+    out.clear();
+    let mut fx = Effects::new(&mut out, MachineId::Session, &mut present);
+    page.step(&ScreenEvent::Activate(root_key(RootId::ClearCache)), &cx_for(off_leaked), &mut fx);
+    assert!(
+        out.iter().any(|s| matches!(s.fx, Fx::App(AppFx::Loop(crate::registry::LoopReq::ClearImageCache)))),
+        "activating Clear image cache emits ClearImageCache"
+    );
 }

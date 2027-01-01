@@ -308,8 +308,11 @@ fn sleep_fits(folded: usize, has_room: bool) -> bool {
     root_h(folded) + extra + ROOM_ROW_H <= need_h(folded)
 }
 
-/// Fork Nuvio: sleep timer presets offered in `MorePage::SleepTimer` (`0` = Off).
-pub const SLEEP_OPTIONS: [u16; 5] = [0, 15, 30, 60, 90];
+/// Fork Nuvio: sentinel value representing "stop when the current movie/episode ends".
+pub const SLEEP_END_OF_VIDEO: u16 = u16::MAX;
+
+/// Fork Nuvio: sleep timer presets offered in `MorePage::SleepTimer` (`0` = Off, `SLEEP_END_OF_VIDEO` = End of video).
+pub const SLEEP_OPTIONS: [u16; 6] = [0, 15, 30, 60, 90, SLEEP_END_OF_VIDEO];
 
 fn is_spanish() -> bool {
     plx_os::i18n::current().language() == plx_os::i18n::Language::Es
@@ -323,9 +326,15 @@ fn sleep_off_label() -> &'static str {
     if is_spanish() { "Desactivado" } else { "Off" }
 }
 
+fn sleep_end_label() -> &'static str {
+    if is_spanish() { "Al terminar" } else { "End of video" }
+}
+
 fn sleep_option_label(mins: u16) -> String {
     if mins == 0 {
         sleep_off_label().to_string()
+    } else if mins == SLEEP_END_OF_VIDEO {
+        sleep_end_label().to_string()
     } else {
         format!("{mins} min")
     }
@@ -334,6 +343,7 @@ fn sleep_option_label(mins: u16) -> String {
 fn sleep_value(remaining: Option<u16>) -> String {
     match remaining.filter(|m| *m > 0) {
         None => sleep_off_label().to_string(),
+        Some(SLEEP_END_OF_VIDEO) => sleep_end_label().to_string(),
         Some(m) => format!("{m} min"),
     }
 }
@@ -363,12 +373,13 @@ impl FormId for Action {
             // Fork Nuvio: clear of every stream index; append-only so recorded keys stay.
             Action::NuvioRetryStreams => 0x3800,
             Action::OpenWatchParty => 5,
-            // Fork Nuvio: 50..=55 — clear of speeds (20..=29) and folded commands (30..=43).
+            // Fork Nuvio: 50..=56 — clear of speeds (20..=29) and folded commands (30..=43).
             Action::SetSleepTimer(0) => 50,
             Action::SetSleepTimer(15) => 51,
             Action::SetSleepTimer(30) => 52,
             Action::SetSleepTimer(60) => 53,
             Action::SetSleepTimer(90) => 54,
+            Action::SetSleepTimer(SLEEP_END_OF_VIDEO) => 56,
             Action::SetSleepTimer(_) => 55,
             // 30..=43: the folded commands, one key each (the four a package can never fold are listed so a
             // new command cannot compile without claiming one)

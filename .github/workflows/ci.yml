@@ -12,8 +12,9 @@ on:
     # A maintenance line (`release/vX.Y`, cut from a tag for a patch release) is a trunk of its own
     # for `release.yml`'s `line` input, so it gets the same push gate the trunk does — otherwise the
     # first time a hotfix's changes are compiled in a clean checkout is the release run itself.
-    # Fork Nuvio: the product branch is `nuvio-native`; upstream's `main` is kept pristine.
-    branches: ['nuvio-native', 'release/v*']
+    # Fork Nuvio (Option B): heavy host CI runs on PRs, release lines, and manual dispatch;
+    # pushes to `nuvio-native` rely on `build-ipk` + `Homebrew Channel repository`.
+    branches: ['release/v*']
     # This gate is host checks (lint + unit suite) and an ARM cross-build — expensive (#261 spent
     # ~20 runner-minutes on a README-only PR, #513 the same on issue templates and docs), and
     # neither stage reads prose, images or repository metadata. The policy: start from `'**'`,

@@ -1704,7 +1704,9 @@ pub(crate) fn finish_playback(
     player.session.finish_metric_request(
         plx_media::player::attempt_metrics::RequestOutcome::Ended);
     pa.sync_request_metrics(&mut player.session);
-    if plx_media::route::next_episode_mode() != plx_media::route::NextEpisodeMode::Off {
+    // Fork Nuvio: "End of video" sleep timer suppresses auto-next and exits cleanly.
+    let sleep_exit = bridge.take_sleep_end_of_video();
+    if !sleep_exit && plx_media::route::next_episode_mode() != plx_media::route::NextEpisodeMode::Off {
         let had_nav = pages.has_pending_navigation();
         match play_up_next_inner(&mut player.session, pa, HUD_LINGER_MS, pages, bridge) {
             UpNextOutcome::Started => return true,

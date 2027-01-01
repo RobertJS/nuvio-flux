@@ -46,7 +46,7 @@ fn the_root_is_four_groups_of_rows_without_sub_lines() {
         RootId::Playback, RootId::AudioSubtitles,
         // Fork Nuvio: the Addons row sits between Playback and System.
         RootId::Addons,
-        RootId::Language, RootId::AutoSignIn, RootId::DetailAutoplay,
+        RootId::Language, RootId::AutoSignIn, RootId::DetailAutoplay, RootId::ClearCache,
         RootId::Privacy, RootId::Diagnostics, RootId::Legal, RootId::About,
     ]);
     let mut form = FormTable::<RootId, Action, SettingsPage>::new(super::super::registry::BAND);
@@ -64,11 +64,11 @@ fn the_root_is_four_groups_of_rows_without_sub_lines() {
 #[test]
 fn the_signed_out_root_drops_every_signed_in_row() {
     assert_eq!(ids(&inputs(false)), vec![
-        RootId::Playback, RootId::Language,
+        RootId::Playback, RootId::Language, RootId::ClearCache,
         RootId::Privacy, RootId::Diagnostics, RootId::Legal, RootId::About,
     ]);
     assert_eq!(ids(&RootInputs { update_check_offered: true, ..inputs(false) }), vec![
-        RootId::Playback, RootId::Language, RootId::UpdateCheck, RootId::OpenUpdater,
+        RootId::Playback, RootId::Language, RootId::UpdateCheck, RootId::OpenUpdater, RootId::ClearCache,
         RootId::Privacy, RootId::Diagnostics, RootId::Legal, RootId::About,
     ], "update checks run before sign-in so the switch appears on the signed-out root when offered");
     assert!(!ids(&inputs(true)).contains(&RootId::AutoSignIn), "one profile skips the picker already");
@@ -83,8 +83,8 @@ fn the_signed_out_root_drops_every_signed_in_row() {
 // the longest root; hiding Favorite libraries and Library order removes two pitches and the new
 // Account section header adds its own height (550 -> 496, measured with the real table builder;
 // #1710's tighter table padding brings it to 485; upstream UpdateCheck brings it to 545;
-// Fork Nuvio's Homebrew Channel row adds one more 60px pitch -> 605).
-const ALL_ROWS_SCROLL: f32 = 605.0;
+// Fork Nuvio's Homebrew Channel row adds one more 60px pitch -> 605; ClearCache adds one more -> 665).
+const ALL_ROWS_SCROLL: f32 = 665.0;
 const ALL_ROWS_SCROLL_TOLERANCE: f32 = 6.0;
 
 /// Sv2s-R2: every conditional row at once is the board's longest root, and it scrolls.
@@ -118,6 +118,7 @@ fn the_sentence_follows_the_focused_row_and_falls_back_to_the_pages() {
     assert_eq!(sentence_for(Some(&RootId::DetailAutoplay)), msg::settings_detail_autoplay_detail());
     assert_eq!(sentence_for(Some(&RootId::UpdateCheck)), msg::settings_update_check_detail());
     assert_eq!(sentence_for(Some(&RootId::OpenUpdater)), msg::update_panel_body());
+    assert_eq!(sentence_for(Some(&RootId::ClearCache)), msg::settings_clear_cache_detail());
     assert_eq!(sentence_for(Some(&RootId::Diagnostics)), msg::settings_diagnostics_detail());
     assert_eq!(sentence_for(None), msg::settings_root_copy(), "no focused row, the page sentence");
     assert_eq!(sentence_for(Some(&RootId::Plaintext(ServerMachineId("m".into())))), msg::settings_root_copy(),

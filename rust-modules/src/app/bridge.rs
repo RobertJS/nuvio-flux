@@ -762,7 +762,10 @@ pub(crate) struct BridgeRetained {
     live_screen_inputs: bool,
     /// Fork Nuvio: monotonic playback sleep timer state (zero allocations, wrapping-safe).
     sleep_remaining_ms: Option<u64>,
+    sleep_end_of_video: bool,
     sleep_last_now: u32,
+    /// Fork Nuvio: rating key already auto-retried once on cold-start `MediaSource`/`ResolveFailed`.
+    auto_retried_rk: Option<String>,
     watch_party_notice_seat: Option<(plx_plex::plex::session::Seat, u32)>,
     pub(crate) card_motion_policy: super::card_motion_policy::Capture,
 
@@ -1203,7 +1206,9 @@ impl BridgeRetained {
             clock_scratch: Default::default(),
             screen_inputs: Default::default(), screen_grant_key: None, screen_cache_revision: None, screen_grant_session: Default::default(), live_screen_inputs,
             sleep_remaining_ms: None,
+            sleep_end_of_video: false,
             sleep_last_now: 0,
+            auto_retried_rk: None,
             watch_party_notice_seat: None,
             card_motion_policy: if live_screen_inputs { Default::default() } else { super::card_motion_policy::Capture::neutral() },
 
@@ -1971,14 +1976,39 @@ impl Bridge<'_> {
         self.update.view()
     }
 
+    pub(crate) fn update_check_now(&mut self) {
+        let now_s = self.retained.instant();
+        self.update.check_now(now_s);
+        plx_base::eventlog::log("update: manual check requested");
+    }
+
+    pub(crate) fn claim_auto_retry_open(&mut self, rk: &str) -> bool {
+        if rk.is_empty() || self.retained.auto_retried_rk.as_deref() == Some(rk) {
+            return false;
+        }
+        self.retained.auto_retried_rk = Some(rk.to_owned());
+        true
+    }
+
+    pub(crate) fn clear_auto_retry_open(&mut self) {
+        self.retained.auto_retried_rk = None;
+    }
+
     pub(crate) fn set_sleep_timer(&mut self, mins: u16, now_ms: u32) {
         self.retained.sleep_last_now = now_ms;
         if mins == 0 {
             self.retained.sleep_remaining_ms = None;
+            self.retained.sleep_end_of_video = false;
             self.retained.screen_inputs.sleep_timer_mins = None;
             plx_base::eventlog::log("sleep: timer cleared");
+        } else if mins == plx_appkit::more_menu::SLEEP_END_OF_VIDEO {
+            self.retained.sleep_remaining_ms = None;
+            self.retained.sleep_end_of_video = true;
+            self.retained.screen_inputs.sleep_timer_mins = Some(mins);
+            plx_base::eventlog::log("sleep: armed for end of video");
         } else {
             self.retained.sleep_remaining_ms = Some(u64::from(mins) * 60_000);
+            self.retained.sleep_end_of_video = false;
             self.retained.screen_inputs.sleep_timer_mins = Some(mins);
             plx_base::eventlog::log(&format!("sleep: timer armed for {mins}m"));
         }
@@ -1986,8 +2016,21 @@ impl Bridge<'_> {
 
     pub(crate) fn clear_sleep_timer(&mut self, now_ms: u32) {
         self.retained.sleep_last_now = now_ms;
-        if self.retained.sleep_remaining_ms.take().is_some() {
+        if self.retained.sleep_remaining_ms.take().is_some() || self.retained.sleep_end_of_video {
+            self.retained.sleep_end_of_video = false;
             self.retained.screen_inputs.sleep_timer_mins = None;
+        }
+    }
+
+    pub(crate) fn take_sleep_end_of_video(&mut self) -> bool {
+        if self.retained.sleep_end_of_video {
+            self.retained.sleep_end_of_video = false;
+            self.retained.sleep_remaining_ms = None;
+            self.retained.screen_inputs.sleep_timer_mins = None;
+            plx_base::eventlog::log("sleep: end of video reached — exiting player");
+            true
+        } else {
+            false
         }
     }
 
@@ -1995,6 +2038,9 @@ impl Bridge<'_> {
     pub(crate) fn tick_sleep_timer(&mut self, now_ms: u32) -> bool {
         let delta = u64::from(now_ms.wrapping_sub(self.retained.sleep_last_now));
         self.retained.sleep_last_now = now_ms;
+        if self.retained.sleep_end_of_video {
+            return false;
+        }
         let Some(rem) = self.retained.sleep_remaining_ms.as_mut() else {
             return false;
         };

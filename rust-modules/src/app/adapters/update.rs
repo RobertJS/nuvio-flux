@@ -543,6 +543,16 @@ impl UpdateDriver {
         self.execute_effects(fx);
     }
 
+    pub(crate) fn check_now(&mut self, now_s: Option<i64>) {
+        if self.disabled {
+            return;
+        }
+        let mut fx = Vec::new();
+        self.machine.step(Event::CheckNow, &mut fx);
+        self.machine.step(Event::Tick { dt_ms: 0, now_s }, &mut fx);
+        self.execute_effects(fx);
+    }
+
     pub(crate) fn set_enabled(&mut self, on: bool) {
         if self.disabled {
             return;

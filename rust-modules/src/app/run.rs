@@ -475,6 +475,7 @@ fn clock_and_press(app: &mut App, fr: &mut Frame) {
             let mut b = app.runtime.bridge(&mut app.bridge);
             if !on_player {
                 b.clear_sleep_timer(fr.now);
+                b.clear_auto_retry_open();
                 false
             } else {
                 b.tick_sleep_timer(fr.now)
@@ -2748,10 +2749,34 @@ pub(crate) unsafe fn playback_tick(app: &mut App, fr: &mut Frame) {
         if plx_media::player::state(&app.player.session)
             == plx_media::player::PlaybackState::Error {
             if let Some(kind) = plx_media::route::failure(&app.player.session).map(plx_media::player::PlaybackFailure::kind) {
-                app.player.session.finish_metric_request(
-                    plx_media::player::attempt_metrics::RequestOutcome::Failed(
-                        plx_media::player::backend::handled_failure(kind)));
-                app.adapters.player.sync_request_metrics(&mut app.player.session);
+                let rk = plx_media::route::cur_rk(&app.player.session);
+                let try_auto_retry = matches!(
+                    kind,
+                    plx_media::player::FailureKind::MediaSource | plx_media::player::FailureKind::ResolveFailed
+                ) && plx_media::route::can_retry_current_play(&app.player.session)
+                    && app.runtime.bridge(&mut app.bridge).claim_auto_retry_open(&rk);
+                let auto_retried = if try_auto_retry {
+                    plx_media::player::log(&format!("playback auto-retry: retrying once after {kind:?}"));
+                    let mut bridge = app.runtime.bridge(&mut app.bridge);
+                    super::playback::retry_failed_playback(
+                        &mut app.player.session,
+                        &mut app.adapters.player,
+                        bridge.metadata_mut(),
+                        plx_media::player::RetryOverrides {
+                            direct_play: None,
+                            version: None,
+                            origin: plx_media::player::report::AttemptOrigin::Recovery,
+                        },
+                    )
+                } else {
+                    false
+                };
+                if !auto_retried {
+                    app.player.session.finish_metric_request(
+                        plx_media::player::attempt_metrics::RequestOutcome::Failed(
+                            plx_media::player::backend::handled_failure(kind)));
+                    app.adapters.player.sync_request_metrics(&mut app.player.session);
+                }
             } else {
                 // Unreachable: captured just above. Refused, not guessed at.
                 plx_media::player::log("request metrics: an Error with no captured failure");
@@ -3881,7 +3906,19 @@ pub(super) fn execute_loop_command(
                 }
             }
             plx_screens::registry::LoopReq::OpenUpdate => {
-                super::update_ui::open_update(bridge);
+                // Fork Nuvio: if an update is already known, open Homebrew Channel directly;
+                // otherwise run an immediate check before leaving the app.
+                if bridge.update_view().offer.is_some() {
+                    super::update_ui::open_update(bridge);
+                } else {
+                    bridge.update_check_now();
+                }
+            }
+            plx_screens::registry::LoopReq::ClearImageCache => {
+                let _ = plx_base::task::spawn_small("imgcache-clear", || {
+                    plx_os::imgcache::clear();
+                    plx_base::eventlog::log("imgcache: cleared by user");
+                });
             }
             plx_screens::registry::LoopReq::OpenExtension(kind) => {
                 super::bridge::dismiss_surfaces(pages);

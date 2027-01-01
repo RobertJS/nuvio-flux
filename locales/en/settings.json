@@ -1739,6 +1739,18 @@
     "value": "Check every 6 hours for a newer release of Plyn. Never downloads or installs automatically.",
     "description": "Settings, account, onboarding or privacy UI: settings.update_check.detail"
   },
+  "settings.open_updater.title": {
+    "value": "Homebrew Channel",
+    "description": "Proper name of the Homebrew Channel app; leave untranslated."
+  },
+  "settings.clear_cache.title": {
+    "value": "Clear image cache",
+    "description": "Button in Settings > System that removes cached posters and thumbnails on this TV."
+  },
+  "settings.clear_cache.detail": {
+    "value": "Remove downloaded posters and thumbnails stored on this TV.",
+    "description": "Side sentence explaining the Clear image cache button in Settings > System."
+  },
   "settings.about.heading": {
     "value": "Płyń",
     "description": "Heading of the About page. Uses the stylized brand name Płyń in every language; the Settings row uses settings.about.title."
