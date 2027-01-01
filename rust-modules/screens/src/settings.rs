@@ -1118,6 +1118,8 @@ enum RootId {
     HomeCatalogues,
     // Fork Nuvio: the Profiles root row opens the Nuvio profile manager.
     NuvioProfiles,
+    // Fork Nuvio: direct launcher for Homebrew Channel (manual updates).
+    OpenUpdater,
     Legal,
     About,
     Extension(u32),
@@ -1148,6 +1150,8 @@ impl FormId for RootId {
             RootId::NuvioProfiles => 21,
             // Fork Nuvio: another forward key, past the Profiles row.
             RootId::HomeCatalogues => 22,
+            // Fork Nuvio: direct launcher for Homebrew Channel (manual updates).
+            RootId::OpenUpdater => 23,
             RootId::Extension(_) => 14,
             RootId::UpdateCheck => 15,
             // the base; `root_form` adds the position (`item_keyed`)
@@ -1166,6 +1170,7 @@ impl FormId for RootId {
             RootId::DetailAutoplay => "detail_autoplay",
             RootId::Resolution => "resolution",
             RootId::UpdateCheck => "update_check",
+            RootId::OpenUpdater => "open_updater",
             // one row per server, so no one name fits them all: the position names each (`row.<i>`)
             RootId::Plaintext(_) => return None,
             RootId::Privacy => "privacy",
@@ -1188,6 +1193,7 @@ enum Action {
     Door,
     AutoSignIn,
     UpdateCheck,
+    OpenUpdater,
     /// A server's "connect without encryption" switch.
     Plaintext(ServerMachineId),
     /// Host-provided extension menu row.
@@ -1369,6 +1375,7 @@ fn sentence_for_row(id: Option<&RootId>, ext: Option<&crate::registry::Extension
         Some(RootId::DetailAutoplay) => Cow::Borrowed(msg::settings_detail_autoplay_detail()),
         Some(RootId::Resolution) => Cow::Borrowed(msg::settings_resolution_detail()),
         Some(RootId::UpdateCheck) => Cow::Borrowed(msg::settings_update_check_detail()),
+        Some(RootId::OpenUpdater) => Cow::Borrowed(msg::update_panel_body()),
         Some(RootId::Privacy) => Cow::Borrowed(msg::settings_privacy_detail()),
         Some(RootId::Diagnostics) => Cow::Borrowed(msg::settings_diagnostics_detail()),
         // Fork Nuvio: the Addons row states what the page it opens is for.
@@ -1533,6 +1540,13 @@ fn root_form_with_extension(inputs: &RootInputs, extension_row: Option<&crate::r
             RowKind::Toggle,
             Action::UpdateCheck,
             Row::new(plx_os::i18n::msg::settings_update_check_title()).toggle(inputs.update_check),
+        )
+        .item_if(
+            inputs.update_check_offered,
+            RootId::OpenUpdater,
+            RowKind::Button,
+            Action::OpenUpdater,
+            Row::new("Homebrew Channel").chevron(true),
         );
     let has_plaintext = signed_in && !inputs.plaintext.is_empty();
     let mut plaintext = FormSection::new(plx_os::i18n::msg::settings_plaintext_section()).visible(has_plaintext);
@@ -1789,6 +1803,9 @@ impl RootPage {
                 fx.push(Fx::App(AppFx::Loop(super::registry::LoopReq::SetUpdateCheck(on))));
                 self.pending_update_check = Some(on);
                 self.rebuild(directory);
+            }
+            Action::OpenUpdater => {
+                fx.push(Fx::App(AppFx::Loop(super::registry::LoopReq::OpenUpdate)));
             }
             Action::Plaintext(ServerMachineId(machine)) => {
                 use plx_plex::plex::session::PlaintextChoice;

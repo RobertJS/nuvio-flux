@@ -760,6 +760,9 @@ pub(crate) struct BridgeRetained {
     /// Root's grant choices retain settled authority while readable public defaults may move.
     screen_grant_session: std::sync::Arc<plx_plex::plex::session::Session>,
     live_screen_inputs: bool,
+    /// Fork Nuvio: monotonic playback sleep timer state (zero allocations, wrapping-safe).
+    sleep_remaining_ms: Option<u64>,
+    sleep_last_now: u32,
     watch_party_notice_seat: Option<(plx_plex::plex::session::Seat, u32)>,
     pub(crate) card_motion_policy: super::card_motion_policy::Capture,
 
@@ -1199,6 +1202,8 @@ impl BridgeRetained {
             clock_facts: Default::default(),
             clock_scratch: Default::default(),
             screen_inputs: Default::default(), screen_grant_key: None, screen_cache_revision: None, screen_grant_session: Default::default(), live_screen_inputs,
+            sleep_remaining_ms: None,
+            sleep_last_now: 0,
             watch_party_notice_seat: None,
             card_motion_policy: if live_screen_inputs { Default::default() } else { super::card_motion_policy::Capture::neutral() },
 
@@ -1964,6 +1969,47 @@ impl Bridge<'_> {
 
     pub(crate) fn update_view(&self) -> plx_data::update_check::UpdateView {
         self.update.view()
+    }
+
+    pub(crate) fn set_sleep_timer(&mut self, mins: u16, now_ms: u32) {
+        self.retained.sleep_last_now = now_ms;
+        if mins == 0 {
+            self.retained.sleep_remaining_ms = None;
+            self.retained.screen_inputs.sleep_timer_mins = None;
+            plx_base::eventlog::log("sleep: timer cleared");
+        } else {
+            self.retained.sleep_remaining_ms = Some(u64::from(mins) * 60_000);
+            self.retained.screen_inputs.sleep_timer_mins = Some(mins);
+            plx_base::eventlog::log(&format!("sleep: timer armed for {mins}m"));
+        }
+    }
+
+    pub(crate) fn clear_sleep_timer(&mut self, now_ms: u32) {
+        self.retained.sleep_last_now = now_ms;
+        if self.retained.sleep_remaining_ms.take().is_some() {
+            self.retained.screen_inputs.sleep_timer_mins = None;
+        }
+    }
+
+    /// Advance the sleep timer using monotonic `now_ms`. Returns `true` on the frame it expires.
+    pub(crate) fn tick_sleep_timer(&mut self, now_ms: u32) -> bool {
+        let delta = u64::from(now_ms.wrapping_sub(self.retained.sleep_last_now));
+        self.retained.sleep_last_now = now_ms;
+        let Some(rem) = self.retained.sleep_remaining_ms.as_mut() else {
+            return false;
+        };
+        *rem = rem.saturating_sub(delta);
+        if *rem == 0 {
+            self.retained.sleep_remaining_ms = None;
+            self.retained.screen_inputs.sleep_timer_mins = None;
+            plx_base::eventlog::log("sleep: timer expired — exiting player");
+            return true;
+        }
+        let mins = rem.div_ceil(60_000).min(u16::MAX as u64) as u16;
+        if self.retained.screen_inputs.sleep_timer_mins != Some(mins) {
+            self.retained.screen_inputs.sleep_timer_mins = Some(mins);
+        }
+        false
     }
 
     fn capture_screen_inputs(&mut self) -> bool {

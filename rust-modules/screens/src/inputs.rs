@@ -69,6 +69,8 @@ pub struct ScreenInputs {
     pub watch_party: Arc<plx_appkit::watch_party::PartyView>,
     pub update: plx_data::update_check::UpdateView,
     pub update_check_offered: bool,
+    /// Fork Nuvio: active sleep timer remaining minutes (`None` when off).
+    pub sleep_timer_mins: Option<u16>,
 }
 impl Default for ScreenInputs {
     fn default() -> Self {
@@ -80,7 +82,8 @@ impl Default for ScreenInputs {
             p2p_enabled: true,
             allow_preview: true, extension_menu_row: None,
             system_face: None, watch_party: Default::default(),
-            update: Default::default(), update_check_offered: false }
+            update: Default::default(), update_check_offered: false,
+            sleep_timer_mins: None }
     }
 }
 /// **Did a setting a page draws from move since the page last held it?** Settings changes a
@@ -129,6 +132,7 @@ impl ScreenInputs {
             && self.grant_generation == other.grant_generation
             && self.update == other.update
             && self.update_check_offered == other.update_check_offered
+            && self.sleep_timer_mins == other.sleep_timer_mins
             && self.profile.generation == other.profile.generation
             && self.profile.stamp == other.profile.stamp
             && match (&self.profile.user, &other.profile.user) {
@@ -177,6 +181,7 @@ pub(crate) fn capture_fixture() -> ScreenInputs {
         watch_party: Default::default(),
         update: Default::default(),
         update_check_offered: !plx_base::paths::is_store_install(),
+        sleep_timer_mins: None,
         preferences: crate::registry::captions::TEST_UNDER_POSTERS.with(|cell| cell.get()).map(|setting|
             session::ProfilePrefs { under_posters: Some(setting), ..Default::default() }) }
 }

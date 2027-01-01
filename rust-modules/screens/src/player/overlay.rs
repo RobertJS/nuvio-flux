@@ -211,6 +211,8 @@ impl LogicalState for PlayerOverlayArg {
                     // upstream pages so older replays keep their numbers.
                     Some(plx_appkit::more_menu::MorePage::Streams) => 3,
                     Some(plx_appkit::more_menu::MorePage::Addon(_)) => 4,
+                    // Fork Nuvio: sleep timer page canon code, append-only.
+                    Some(plx_appkit::more_menu::MorePage::SleepTimer) => 5,
                 });
             }
             OverlayKind::Timing | OverlayKind::WatchParty => {}
@@ -356,6 +358,8 @@ impl PlayerOverlayScreen {
             OverlayKind::More { page } => {
                 let mut more = plx_appkit::more_menu::MoreMenuState::new_folded_with_quality(ps, page, folded, inputs.preference::<plx_plex::plex::session::QualityPref>(), anchor);
                 more.offer_room(ps, room_row(&inputs.watch_party, ps));
+                // Fork Nuvio: expose the sleep timer row with its live remaining minutes.
+                more.offer_sleep(ps, Some(inputs.sleep_timer_mins));
                 Panel::More(more)
             }
             OverlayKind::WatchParty => Panel::Room(super::room_panel::RoomMenuState::new(std::sync::Arc::clone(&inputs.watch_party), anchor)),
@@ -1017,6 +1021,7 @@ impl<H: crate::registry::PlayerLike + crate::registry::MetadataLike> Machine<H> 
                     }
                     Panel::More(p) => {
                         p.offer_room(ps, room_row(&H::screen_inputs(cx).watch_party, ps));
+                        p.offer_sleep(ps, Some(H::screen_inputs(cx).sleep_timer_mins));
                         p.update_with_quality(dt, cx.measure, ps, H::screen_inputs(cx).preference::<plx_plex::plex::session::QualityPref>())
                     }
                     Panel::Room(p) => p.update(dt, cx.measure, &H::screen_inputs(cx).watch_party),
@@ -1152,7 +1157,7 @@ impl<H: crate::registry::PlayerLike + crate::registry::MetadataLike> Focusable<H
                     // exhaustive, so a new action cannot reach here without deciding whether it acts on a title
                     // Fork Nuvio: Retry names no title to play; it re-asks the addons.
                     Some(Action::NuvioRetryStreams)
-                    | Some(Action::None | Action::ToggleStats | Action::SetSpeed(_) | Action::SendDiagnostics | Action::OpenWatchParty) | None => None,
+                    | Some(Action::None | Action::ToggleStats | Action::SetSpeed(_) | Action::SetSleepTimer(_) | Action::SendDiagnostics | Action::OpenWatchParty) | None => None,
                 };
                 Some(match subject {
                     Some(rk) => row.with_subject(rk),

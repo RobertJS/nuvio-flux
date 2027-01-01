@@ -108,6 +108,8 @@ pub enum Action {
     /// is what a Cloud Test Lab session is usually reproducing.
     SendDiagnostics,
     OpenWatchParty,
+    /// Fork Nuvio: set or clear the playback sleep timer (0 clears; minutes otherwise).
+    SetSleepTimer(u16),
     /// **A folded row**: a command the HUD package places in no reachable state, listed here so the viewer
     /// can still reach it (`docs/hud-plugins.md`, R2). The row is the same [`HudCommand`] a placed control
     /// would carry, and the container hands it to the app's one performer (`PlayerReq::Command`,
@@ -174,6 +176,8 @@ pub enum MorePage {
     /// The playback speeds, slowest first, Normal checked by default ([`MoreRow::Act`] of a
     /// [`Action::SetSpeed`]).
     Speed,
+    /// Fork Nuvio: playback sleep timer presets (Off, 15, 30, 60, 90 min).
+    SleepTimer,
     // Fork Nuvio: the Nuvio Streams drill-in — the addons that answered, then one addon's
     // ranked streams. Addressed by the addon's position so a re-ranked list cannot re-key a page.
     Streams,
@@ -186,6 +190,7 @@ impl MorePage {
         match self {
             Self::Quality => plx_os::i18n::msg::widgets_menu_quality().to_string(),
             Self::Speed => plx_os::i18n::msg::widgets_menu_speed().to_string(),
+            Self::SleepTimer => sleep_title().to_string(),
             // Fork Nuvio: the picker's own bands come from the fork module.
             Self::Streams | Self::Addon(_) => String::new(),
         }
@@ -196,6 +201,8 @@ impl MorePage {
         match self {
             Self::Quality => 1,
             Self::Speed => 2,
+            // Fork Nuvio: append-only canon code for the sleep timer page.
+            Self::SleepTimer => 3,
             // Fork Nuvio: clear of the upstream pages' codes; append-only so recordings of
             // the older pages keep their numbers.
             Self::Streams => 0x4000,
@@ -212,6 +219,8 @@ pub enum MoreRow {
     OpenQuality,
     /// The root's Playback speed row ([`MorePage::Speed`]): reads out the current speed.
     OpenSpeed,
+    /// Fork Nuvio: the root's Sleep timer row ([`MorePage::SleepTimer`]).
+    OpenSleepTimer,
     // Fork Nuvio: the Streams drill-in and one addon on its first page.
     OpenStreams,
     OpenAddon(usize),
@@ -263,6 +272,8 @@ struct MoreCore {
     /// The revision `nuvio` had when the form was last built; a live re-rank rebuilds the page.
     nuvio_rev: u32,
     room: Option<String>,
+    /// Fork Nuvio: `None` hides the row (legacy tests); `Some(None)` shows Off; `Some(Some(m))` shows `{m} min`.
+    sleep: Option<Option<u16>>,
 }
 
 /// **The tallest page this menu shows with app-owned rows** — the Quality page, its title band,
@@ -292,6 +303,41 @@ fn room_fits(folded: usize) -> bool {
     root_h(folded) + ROOM_ROW_H <= need_h(folded)
 }
 
+fn sleep_fits(folded: usize, has_room: bool) -> bool {
+    let extra = if has_room && room_fits(folded) { ROOM_ROW_H } else { 0.0 };
+    root_h(folded) + extra + ROOM_ROW_H <= need_h(folded)
+}
+
+/// Fork Nuvio: sleep timer presets offered in `MorePage::SleepTimer` (`0` = Off).
+pub const SLEEP_OPTIONS: [u16; 5] = [0, 15, 30, 60, 90];
+
+fn is_spanish() -> bool {
+    plx_os::i18n::current().language() == plx_os::i18n::Language::Es
+}
+
+fn sleep_title() -> &'static str {
+    if is_spanish() { "Temporizador" } else { "Sleep timer" }
+}
+
+fn sleep_off_label() -> &'static str {
+    if is_spanish() { "Desactivado" } else { "Off" }
+}
+
+fn sleep_option_label(mins: u16) -> String {
+    if mins == 0 {
+        sleep_off_label().to_string()
+    } else {
+        format!("{mins} min")
+    }
+}
+
+fn sleep_value(remaining: Option<u16>) -> String {
+    match remaining.filter(|m| *m > 0) {
+        None => sleep_off_label().to_string(),
+        Some(m) => format!("{m} min"),
+    }
+}
+
 const ROOM_ROW_H: f32 = 60.0;
 
 /// The root's height with Quality, Speed, Stats for nerds and Send diagnostics and no folded row.
@@ -317,6 +363,13 @@ impl FormId for Action {
             // Fork Nuvio: clear of every stream index; append-only so recorded keys stay.
             Action::NuvioRetryStreams => 0x3800,
             Action::OpenWatchParty => 5,
+            // Fork Nuvio: 50..=55 — clear of speeds (20..=29) and folded commands (30..=43).
+            Action::SetSleepTimer(0) => 50,
+            Action::SetSleepTimer(15) => 51,
+            Action::SetSleepTimer(30) => 52,
+            Action::SetSleepTimer(60) => 53,
+            Action::SetSleepTimer(90) => 54,
+            Action::SetSleepTimer(_) => 55,
             // 30..=43: the folded commands, one key each (the four a package can never fold are listed so a
             // new command cannot compile without claiming one)
             Action::Hud(command) => match command {
@@ -357,6 +410,7 @@ impl FormId for MoreRow {
             MoreRow::OpenSpeed => RowKey(4),
             // Fork Nuvio: 6 and 0x1000 + i, disjoint from every action's key (5 is Watch Party).
             MoreRow::OpenStreams => RowKey(6),
+            MoreRow::OpenSleepTimer => RowKey(7),
             MoreRow::OpenAddon(i) => RowKey(0x1000 + *i as u32),
             MoreRow::Act(a) => a.key(),
         }
@@ -377,6 +431,7 @@ impl MoreRow {
         match self {
             MoreRow::OpenQuality => path.name("quality"),
             MoreRow::OpenSpeed => path.name("speed"),
+            MoreRow::OpenSleepTimer => path.name("sleep_timer"),
             // Fork Nuvio: identity-based ids, like the rest of this menu.
             MoreRow::OpenStreams => path.name("streams"),
             MoreRow::OpenAddon(i) => path.name("addon").index(*i),
@@ -388,6 +443,7 @@ impl MoreRow {
                 Action::NuvioStream(i) => path.name("stream").index(*i),
                 Action::NuvioRetryStreams => path.name("retry_streams"),
                 Action::OpenWatchParty => path.name("watch_party"),
+                Action::SetSleepTimer(mins) => path.name("sleep").index(usize::from(*mins)),
                 Action::SetQuality(quality) => path.name("rung").name(match quality {
                     Quality::Auto => "auto",
                     Quality::Original => "original",
@@ -447,11 +503,19 @@ fn root_form(
     // Fork Nuvio: the stream list, threaded through so the Streams drill-in shares the upstream row idiom.
     nuvio: &nuvio_streams::StreamMenu,
     room: Option<&str>,
+    sleep: Option<Option<u16>>,
 ) -> MoreForm {
     let mut options = FormSection::new(plx_os::i18n::msg::widgets_menu_options());
     for a in rows.iter().copied().filter(|a| !matches!(a, Action::SetQuality(_))) {
         options = options.item(MoreRow::Act(a), RowKind::Button, a, row_for(ps, a));
     }
+    options = options.item_if(
+        sleep.is_some() && sleep_fits(folded.len(), room.is_some()),
+        MoreRow::OpenSleepTimer,
+        RowKind::Nav(MorePage::SleepTimer),
+        Action::None,
+        Row::new(sleep_title()).value(sleep_value(sleep.flatten())),
+    );
     // Fork Nuvio: while the shim has streams for the playing item the Streams drill-in takes
     // the Quality row's lead. The two are answers to the same question, so only one is offered.
     let quality = nuvio_streams::root_section(nuvio).item_if(
@@ -499,6 +563,25 @@ fn speed_form(ps: &plx_media::route::PlaybackSession, speed: i32, speeds: &[i32]
         |sec, a| { sec.choice(MoreRow::Act(a), a, row_for(ps, a), |id| { *id == MoreRow::Act(Action::SetSpeed(speed))
             })
         }
+    );
+    Form::new().section(sec)
+}
+
+/// Fork Nuvio: the Sleep timer page — Off plus 15 / 30 / 60 / 90 minute presets.
+fn sleep_form(current: Option<u16>) -> MoreForm {
+    let active = current.filter(|m| *m > 0);
+    let sec = SLEEP_OPTIONS.into_iter().fold(
+        FormSection::new(""),
+        |sec, mins| {
+            let a = Action::SetSleepTimer(mins);
+            let checked = match active {
+                None => mins == 0,
+                Some(rem) => mins == rem,
+            };
+            sec.choice(MoreRow::Act(a), a, Row::new(label(a)), move |id| {
+                checked && *id == MoreRow::Act(a)
+            })
+        },
     );
     Form::new().section(sec)
 }
@@ -568,7 +651,7 @@ impl MoreCore {
     /// it back to the root ([`Event::Refresh`]).
     fn build(&self, ps: &plx_media::route::PlaybackSession, page: Option<MorePage>) -> Option<Page<MoreRow, Action, MorePage>> {
         match page {
-            None => Some(Page::root(root_form(ps, &self.rows, self.forced, self.current, self.speed, &self.speeds, &self.folded, &self.nuvio /* Fork Nuvio: stream list on root */, self.room.as_deref()))),
+            None => Some(Page::root(root_form(ps, &self.rows, self.forced, self.current, self.speed, &self.speeds, &self.folded, &self.nuvio /* Fork Nuvio: stream list on root */, self.room.as_deref(), self.sleep))),
             // Fork Nuvio: a Nuvio failure screen's Quality entry pops to the Streams row
             // once the shim answers — there is no ladder to repair with a bitrate cap.
             Some(MorePage::Quality) => { (!self.nuvio.offered() && quality_offered(&self.rows, self.forced)).then(|| {
@@ -579,6 +662,11 @@ impl MoreCore {
             Some(MorePage::Speed) => (self.speeds.len() > 1).then(|| {
                 Page::new(speed_form(ps, self.speed, &self.speeds), MorePage::Speed.title())
                     .initial(Some(MoreRow::Act(Action::SetSpeed(self.speed))))
+            }),
+            Some(MorePage::SleepTimer) => self.sleep.map(|cur| {
+                let initial = cur.filter(|m| *m > 0 && SLEEP_OPTIONS.contains(m)).unwrap_or(0);
+                Page::new(sleep_form(cur), MorePage::SleepTimer.title())
+                    .initial(Some(MoreRow::Act(Action::SetSleepTimer(initial))))
             }),
             // Fork Nuvio: the two-level Streams picker, built only from the captured list.
             Some(MorePage::Streams) => self.nuvio.offered().then(|| {
@@ -628,7 +716,7 @@ impl MoreMenuState {
         let mut menu = Menu::new(host(anchor, folded.len()), Class::Action, plx_ui::table_screen::BAND_BASE);
         // Fork Nuvio: the stream list is EMPTY at mount — the owning screen asks for it from
         // `step` and lands the answer into this state. A menu never starts work in a constructor.
-        let core = MoreCore { room: None, rows, forced, current, speed, speeds, folded, nuvio: nuvio_streams::StreamMenu::default(), nuvio_rev: 0 };
+        let core = MoreCore { room: None, sleep: None, rows, forced, current, speed, speeds, folded, nuvio: nuvio_streams::StreamMenu::default(), nuvio_rev: 0 };
         menu.step(Event::ReplaceRoot { slide: None }, &mut |p| { core.build(ps, p)
         });
         let mut st = MoreMenuState { core, menu };
@@ -647,6 +735,7 @@ impl MoreMenuState {
             let opener = match page {
                 MorePage::Quality => Some(MoreRow::OpenQuality),
                 MorePage::Speed => Some(MoreRow::OpenSpeed),
+                MorePage::SleepTimer => Some(MoreRow::OpenSleepTimer),
                 MorePage::Streams | MorePage::Addon(_) => None,
             };
             if let Some(opener) = opener {
@@ -768,6 +857,15 @@ impl MoreMenuState {
         true
     }
 
+    pub fn offer_sleep(&mut self, ps: &plx_media::route::PlaybackSession, sleep: Option<Option<u16>>) -> bool {
+        if self.core.sleep == sleep {
+            return false;
+        }
+        self.core.sleep = sleep;
+        self.step(ps, Event::Refresh { keep: None });
+        true
+    }
+
     /// The existing overflow menu, opened on the Quality page with the ACTIVE rung focused.
     ///
     /// The terminal playback screen has no transport discs, so OK must enter the ladder on the rung
@@ -844,7 +942,7 @@ impl MoreMenuState {
         match form.binding_at(form.index_of_key(RowKey(key.index()?))?)?.id {
             MoreRow::Act(action) => Some(action),
             // Fork Nuvio: drill-ins open a page, they perform no action.
-            MoreRow::OpenQuality | MoreRow::OpenSpeed | MoreRow::OpenStreams | MoreRow::OpenAddon(_) => None,
+            MoreRow::OpenQuality | MoreRow::OpenSpeed | MoreRow::OpenSleepTimer | MoreRow::OpenStreams | MoreRow::OpenAddon(_) => None,
         }
     }
 
@@ -905,6 +1003,7 @@ fn label(a: Action) -> std::borrow::Cow<'static, str> {
         // Fork Nuvio: the same word the Settings retry rows use; no new locale key.
         Action::NuvioRetryStreams => plx_os::i18n::msg::settings_audio_retry().into(),
         Action::OpenWatchParty => plx_os::i18n::msg::watch_party_title().into(),
+        Action::SetSleepTimer(mins) => sleep_option_label(mins).into(),
     }
 }
 
@@ -935,7 +1034,7 @@ fn is_on(a: Action) -> bool {
     match a {
         Action::ToggleStats => stats_on(),
         // a rung is not a switch — see `row_for`, which gives it the leading mark instead
-        Action::SetQuality(_) | Action::SetSpeed(_) | Action::SendDiagnostics | Action::Hud(_) | Action::None | Action::OpenWatchParty => false,
+        Action::SetQuality(_) | Action::SetSpeed(_) | Action::SetSleepTimer(_) | Action::SendDiagnostics | Action::Hud(_) | Action::None | Action::OpenWatchParty => false,
         // Fork Nuvio: a stream is a choice, not a switch — no trailing On/Off.
         Action::NuvioStream(_) | Action::NuvioRetryStreams => false,
     }
@@ -980,7 +1079,7 @@ fn row_for(ps: &plx_media::route::PlaybackSession, a: Action) -> Row {
         Action::SetQuality(q) => { Row::new(label(a)).detail(quality_detail(q, plx_media::route::source_decodable(ps)))
         }
         // a picker row like a rung: the leading mark comes from the page's `choice`
-        Action::SetSpeed(_) => Row::new(label(a)),
+        Action::SetSpeed(_) | Action::SetSleepTimer(_) => Row::new(label(a)),
         _ => Row::new(label(a)).toggle(is_on(a)),
     }
 }
@@ -1110,6 +1209,7 @@ mod tests {
             self.step(ps, Event::Enter(match page {
                 MorePage::Quality => MoreRow::OpenQuality,
                 MorePage::Speed => MoreRow::OpenSpeed,
+                MorePage::SleepTimer => MoreRow::OpenSleepTimer,
                 // Fork Nuvio: stream pages are pushed from their own rows, not this helper.
                 MorePage::Streams => MoreRow::OpenStreams,
                 MorePage::Addon(i) => MoreRow::OpenAddon(i),
@@ -1144,9 +1244,9 @@ mod tests {
     fn menu(forced: bool, current: plx_media::route::Quality) -> MoreMenuState {
         let ps = plx_media::route::PlaybackSession::default();
         let rows = rows_for(forced);
-        let core = MoreCore { room: None, rows, forced, current, speed: plx_media::player::RATE_NORMAL, speeds: plx_media::player::PLAY_RATES.to_vec(), folded: Vec::new(), nuvio: nuvio_streams::StreamMenu::default(), nuvio_rev: 0 }; // Fork Nuvio: empty stream list in test
+        let core = MoreCore { room: None, sleep: None, rows, forced, current, speed: plx_media::player::RATE_NORMAL, speeds: plx_media::player::PLAY_RATES.to_vec(), folded: Vec::new(), nuvio: nuvio_streams::StreamMenu::default(), nuvio_rev: 0 }; // Fork Nuvio: empty stream list in test
         let mut menu = Menu::new(host(crate::player_hud::classic::ctrl_row_hit_rect(), 0), Class::Action, plx_ui::table_screen::BAND_BASE);
-        menu.form_mut().set_or_open(root_form(&ps, &core.rows, forced, current, plx_media::player::RATE_NORMAL, &plx_media::player::PLAY_RATES, &[], &nuvio_streams::StreamMenu::default() /* Fork Nuvio: empty stream list */, None), None);
+        menu.form_mut().set_or_open(root_form(&ps, &core.rows, forced, current, plx_media::player::RATE_NORMAL, &plx_media::player::PLAY_RATES, &[], &nuvio_streams::StreamMenu::default() /* Fork Nuvio: empty stream list */, None, None), None);
         MoreMenuState { core, menu }
     }
 
@@ -1326,7 +1426,7 @@ mod tests {
         let ps = plx_media::route::PlaybackSession::default();
         for forced in [false, true] {
             let mut root = MoreMenuState::new(&ps);
-            let form = root_form(&ps, &rows_for(forced), forced, plx_media::route::Quality::Auto, 1000, &plx_media::player::PLAY_RATES, &[], &nuvio_streams::StreamMenu::default(), None); // Fork Nuvio: test root passes an empty stream list
+            let form = root_form(&ps, &rows_for(forced), forced, plx_media::route::Quality::Auto, 1000, &plx_media::player::PLAY_RATES, &[], &nuvio_streams::StreamMenu::default(), None, None); // Fork Nuvio: test root passes an empty stream list
             root.menu.form_mut().set(form, None);
             assert!(
                 root.menu.form().index_of(&MoreRow::OpenSpeed).is_some(),
@@ -1390,7 +1490,7 @@ mod tests {
         let rows = rows_for(false);
         for offer in [vec![], vec![1000]] {
             let mut root = MoreMenuState::new(&ps);
-            root.menu.form_mut().set(root_form(&ps, &rows, false, Quality::Auto, 1000, &offer, &[], &nuvio_streams::StreamMenu::default() /* Fork Nuvio: empty stream list */, None), None);
+            root.menu.form_mut().set(root_form(&ps, &rows, false, Quality::Auto, 1000, &offer, &[], &nuvio_streams::StreamMenu::default() /* Fork Nuvio: empty stream list */, None, None), None);
             assert!(root.menu.form().index_of(&MoreRow::OpenSpeed).is_none(), "offer {offer:?}");
         }
         let mut st = MoreMenuState::new(&ps);
@@ -1436,6 +1536,7 @@ mod tests {
         rows.reverse();
         let core = MoreCore {
             room: None,
+            sleep: None,
             rows: rows.clone(),
             forced: false,
             current: Quality::Auto,
@@ -1809,6 +1910,7 @@ mod focus_tests {
     fn menu_of(form: MoreTable) -> MoreMenuState {
         let core = MoreCore {
             room: None,
+            sleep: None,
             rows: Vec::new(),
             forced: false,
             current: plx_media::route::Quality::Auto,
@@ -1897,7 +1999,7 @@ mod focus_tests {
         let rate = plx_media::player::RATE_NORMAL;
         let speeds = plx_media::player::PLAY_RATES;
 
-        let root = projected(root_form(&ps, &rows, false, Quality::Auto, rate, &speeds, &folded, &nuvio_streams::StreamMenu::default(), None)); // Fork Nuvio: test root passes an empty stream list
+        let root = projected(root_form(&ps, &rows, false, Quality::Auto, rate, &speeds, &folded, &nuvio_streams::StreamMenu::default(), None, None)); // Fork Nuvio: test root passes an empty stream list
         let ids: Vec<&str> = root.iter().map(|(id, _)| id.as_str()).collect();
         assert_eq!(ids, ["quality", "speed", "fold.previous", "stats"]);
         assert_eq!(root[0].1, Role::Row, "a drill-in");
@@ -2020,7 +2122,7 @@ mod focus_tests {
             let _guard = language_on_this_thread_for_test(language);
             for q in plx_media::route::QUALITY_LADDER {
                 let mut root = MoreMenuState::new(&ps);
-                root.menu.form_mut().set(root_form(&ps, &rows, false, q, plx_media::player::RATE_NORMAL, &plx_media::player::PLAY_RATES, &[], &nuvio_streams::StreamMenu::default() /* Fork Nuvio: empty stream list */, None), None);
+                root.menu.form_mut().set(root_form(&ps, &rows, false, q, plx_media::player::RATE_NORMAL, &plx_media::player::PLAY_RATES, &[], &nuvio_streams::StreamMenu::default() /* Fork Nuvio: empty stream list */, None, None), None);
                 check(language.tag(), root.menu.form());
                 let mut page = MoreMenuState::new(&ps);
                 page.core.current = q;
@@ -2035,7 +2137,7 @@ mod focus_tests {
             // the Speed page, and the root reading out the longest speed name
             for r in plx_media::player::PLAY_RATES {
                 let mut root = MoreMenuState::new(&ps);
-                root.menu.form_mut().set(root_form(&ps, &rows, false, plx_media::route::Quality::Auto, r, &plx_media::player::PLAY_RATES, &[], &nuvio_streams::StreamMenu::default() /* Fork Nuvio: empty stream list */, None), None);
+                root.menu.form_mut().set(root_form(&ps, &rows, false, plx_media::route::Quality::Auto, r, &plx_media::player::PLAY_RATES, &[], &nuvio_streams::StreamMenu::default() /* Fork Nuvio: empty stream list */, None, None), None);
                 check(language.tag(), root.menu.form());
             }
             let mut page = MoreMenuState::new(&ps);
@@ -2067,7 +2169,7 @@ mod focus_tests {
                 folded[6].label = go;
                 for q in plx_media::route::QUALITY_LADDER {
                     let mut root = MoreMenuState::new(&ps);
-                    root.menu.form_mut().set(root_form(&ps, &rows, false, q, plx_media::player::RATE_NORMAL, &plx_media::player::PLAY_RATES, &folded, &nuvio_streams::StreamMenu::default() /* Fork Nuvio: empty stream list */, None), None);
+                    root.menu.form_mut().set(root_form(&ps, &rows, false, q, plx_media::player::RATE_NORMAL, &plx_media::player::PLAY_RATES, &folded, &nuvio_streams::StreamMenu::default() /* Fork Nuvio: empty stream list */, None, None), None);
                     check(language.tag(), root.menu.form());
                 }
             }
@@ -2452,6 +2554,7 @@ mod folded_tests {
         let mut all: Vec<Action> = vec![Action::None, Action::ToggleStats, Action::SendDiagnostics, Action::OpenWatchParty];
         all.extend(QUALITY_LADDER.iter().map(|q| Action::SetQuality(*q)));
         all.extend(plx_media::player::PLAY_RATES.iter().map(|r| Action::SetSpeed(*r)));
+        all.extend(SLEEP_OPTIONS.into_iter().map(Action::SetSleepTimer));
         all.extend([
             HudCommand::Previous,
             HudCommand::Next,
@@ -2469,6 +2572,7 @@ mod folded_tests {
         keys.push((MoreRow::OpenQuality.key().0, Action::None));
         keys.push((MoreRow::OpenSpeed.key().0, Action::None));
         keys.push((MoreRow::OpenStreams.key().0, Action::None));
+        keys.push((MoreRow::OpenSleepTimer.key().0, Action::None));
         // the two tab addresses of `open_tracks` are one row, so one key
         keys.retain(|(_, a)| *a != Action::Hud(HudCommand::OpenTracks(TrackTab::Audio)));
         let mut seen = std::collections::BTreeMap::new();
@@ -2517,13 +2621,13 @@ mod folded_tests {
         for n in 0..=all.len() {
             let folded: Vec<FoldedRow> = all[..n].iter().map(|&command| FoldedRow { command, label: "Previous Episode" }).collect();
             let mut form = FormTable::with_class(plx_ui::table_screen::BAND_BASE, Class::Action);
-            let root = root_form(&ps, &rows, false, plx_media::route::Quality::Auto, plx_media::player::RATE_NORMAL, &plx_media::player::PLAY_RATES, &folded, &nuvio_streams::StreamMenu::default(), None); // Fork Nuvio: test root passes an empty stream list
+            let root = root_form(&ps, &rows, false, plx_media::route::Quality::Auto, plx_media::player::RATE_NORMAL, &plx_media::player::PLAY_RATES, &folded, &nuvio_streams::StreamMenu::default(), None, None); // Fork Nuvio: test root passes an empty stream list
             form.set_or_open(root, None);
             let formula = if n == 0 { ROOT_BASE_H } else { ROOT_BASE_H + FOLDED_SECTION_H + FOLDED_ROW_H * n as f32 };
             assert_eq!(form.table.measured_height(), formula, "{n} folded rows");
             assert_eq!(need_h(n), NEED_H.max(formula), "{n}");
             let mut roomed = FormTable::with_class(plx_ui::table_screen::BAND_BASE, Class::Action);
-            roomed.set_or_open(root_form(&ps, &rows, false, plx_media::route::Quality::Auto, plx_media::player::RATE_NORMAL, &plx_media::player::PLAY_RATES, &folded, &nuvio_streams::StreamMenu::default(), Some("3 in room")), None);
+            roomed.set_or_open(root_form(&ps, &rows, false, plx_media::route::Quality::Auto, plx_media::player::RATE_NORMAL, &plx_media::player::PLAY_RATES, &folded, &nuvio_streams::StreamMenu::default(), Some("3 in room"), None), None);
             let keys: Vec<u32> = (0..roomed.table.n_rows() as usize).filter_map(|i| roomed.key_at(i).map(|k| k.0)).collect();
             let watch = keys.iter().position(|k| *k == MoreRow::Act(Action::OpenWatchParty).key().0);
             assert_eq!(room_fits(n), n <= 3, "{n}: the row takes no room a package's verdict counts on");

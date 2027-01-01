@@ -1148,10 +1148,12 @@ fn the_update_check_row_respects_store_gate_and_emits_toggle_without_pushing() {
         let mut offered = FormTable::<RootId, Action, SettingsPage>::new(super::super::registry::BAND);
         offered.set(root_form(&RootInputs { update_check_offered: true, ..inputs_for(signed_in) }), None);
         assert!(offered.index_of(&RootId::UpdateCheck).is_some(), "offered on direct install (signed_in={signed_in})");
+        assert!(offered.index_of(&RootId::OpenUpdater).is_some(), "manual Homebrew launcher offered on direct install (signed_in={signed_in})");
 
         let mut hidden = FormTable::<RootId, Action, SettingsPage>::new(super::super::registry::BAND);
         hidden.set(root_form(&RootInputs { update_check_offered: false, ..inputs_for(signed_in) }), None);
         assert!(hidden.index_of(&RootId::UpdateCheck).is_none(), "hidden when unoffered (signed_in={signed_in})");
+        assert!(hidden.index_of(&RootId::OpenUpdater).is_none(), "manual Homebrew launcher hidden when unoffered (signed_in={signed_in})");
     }
 
     let _sess = scratch_session("root-update-check-toggle");
@@ -1204,5 +1206,13 @@ fn the_update_check_row_respects_store_gate_and_emits_toggle_without_pushing() {
     assert!(
         out.iter().any(|s| matches!(s.fx, Fx::App(AppFx::Loop(crate::registry::LoopReq::SetUpdateCheck(true))))),
         "activating when off emits SetUpdateCheck(true)"
+    );
+
+    out.clear();
+    let mut fx = Effects::new(&mut out, MachineId::Session, &mut present);
+    page.step(&ScreenEvent::Activate(root_key(RootId::OpenUpdater)), &cx_for(off_leaked), &mut fx);
+    assert!(
+        out.iter().any(|s| matches!(s.fx, Fx::App(AppFx::Loop(crate::registry::LoopReq::OpenUpdate)))),
+        "activating Homebrew Channel emits OpenUpdate"
     );
 }

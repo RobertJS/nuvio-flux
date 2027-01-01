@@ -23,8 +23,9 @@ pub const REFRESH_AFTER: Duration = Duration::from_secs(24 * 3600);
 const TOUCH_AFTER: Duration = Duration::from_secs(3600);
 /// Compressed image-body bound shared by durable storage and public-content fetches.
 pub const MAX_FILE: usize = 4 * 1024 * 1024;
-const MAX_BYTES: u64 = 128 * 1024 * 1024;
-const MAX_ENTRIES: usize = 8192;
+// Fork Nuvio: tighter automatic LRU caps protect older webOS TVs with limited flash/RAM.
+const MAX_BYTES: u64 = 64 * 1024 * 1024;
+const MAX_ENTRIES: usize = 4096;
 /// Ring of recently written descriptors kept so a deferred `POSIX_FADV_DONTNEED` can evict clean
 /// pages after background writeback finishes without blocking the worker on flash sync.
 const RECENT_WRITE_CAP: usize = 8;

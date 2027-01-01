@@ -124,7 +124,7 @@ enum MoreTarget<'a> {
 /// the two paths can never come to disagree about what a row does.
 #[cfg(all(test, feature = "sim", feature = "play-feed"))]
 pub(crate) fn apply_more_action(ps: &mut plx_media::route::PlaybackSession, pa: &mut plx_media::player::adapter::PlayerAdapter, bridge: &mut super::bridge::Bridge, a: plx_appkit::more_menu::Action, present: &mut plx_machine::present::Present) {
-    apply_more_action_with_pages(ps, pa, bridge, MoreTarget::Present(present), a);
+    apply_more_action_with_pages(ps, pa, bridge, MoreTarget::Present(present), a, super::clock::now());
 }
 
 fn apply_more_action_with_pages(
@@ -133,6 +133,7 @@ fn apply_more_action_with_pages(
     bridge: &mut super::bridge::Bridge,
     mut target: MoreTarget<'_>,
     a: plx_appkit::more_menu::Action,
+    now: u32,
 ) {
     match a {
         plx_appkit::more_menu::Action::ToggleStats => crate::app::diagnostics::toggle(),
@@ -180,6 +181,8 @@ fn apply_more_action_with_pages(
         // Fork Nuvio: Retry is handled by the overlay, which keeps the picker open and
         // re-arms the shim request; by the time an Action reaches here there is nothing to do.
         plx_appkit::more_menu::Action::NuvioRetryStreams => {}
+        // Fork Nuvio: sleep timer sets or clears a monotonic countdown in BridgeRetained.
+        plx_appkit::more_menu::Action::SetSleepTimer(mins) => bridge.set_sleep_timer(mins, now),
         plx_appkit::more_menu::Action::Hud(_) | plx_appkit::more_menu::Action::None | plx_appkit::more_menu::Action::OpenWatchParty => {}
     }
 }
@@ -1387,7 +1390,7 @@ pub(crate) fn player_requests(
                 }
             }
             PlayerReq::More(action) => {
-                apply_more_action_with_pages(&mut player.session, pa, bridge, MoreTarget::Pages(pages), action);
+                apply_more_action_with_pages(&mut player.session, pa, bridge, MoreTarget::Pages(pages), action, now);
             }
             PlayerReq::CommitTrack(commit) => {
                 commit_track(&mut player.session, pa, bridge.metadata_mut(), commit);

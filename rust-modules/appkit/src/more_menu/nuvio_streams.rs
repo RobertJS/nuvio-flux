@@ -167,7 +167,7 @@ pub(crate) fn page_title(page: MorePage, menu: &StreamMenu) -> String {
             .get(i)
             .map(|group| group.name.clone())
             .unwrap_or_default(),
-        MorePage::Quality | MorePage::Speed => String::new(),
+        MorePage::Quality | MorePage::Speed | MorePage::SleepTimer => String::new(),
     }
 }
 
@@ -246,7 +246,7 @@ pub(crate) fn page_form(page: MorePage, menu: &StreamMenu) -> StreamForm {
                 });
             Form::new().section(sec)
         }
-        MorePage::Quality | MorePage::Speed => Form::new(),
+        MorePage::Quality | MorePage::Speed | MorePage::SleepTimer => Form::new(),
     }
 }
 

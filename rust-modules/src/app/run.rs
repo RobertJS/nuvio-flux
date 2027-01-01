@@ -467,6 +467,29 @@ fn clock_and_press(app: &mut App, fr: &mut Frame) {
         }
     }
     super::watch_party_ui::pump(app, fr.now);
+    // Fork Nuvio: tick the monotonic playback sleep timer (zero work when inactive).
+    {
+        let on_player = matches!(app.route(), AppArg::Player)
+            || matches!(app.pages.nav.tabs.stack.pending_dest(), Some(AppArg::Player));
+        let expired = {
+            let mut b = app.runtime.bridge(&mut app.bridge);
+            if !on_player {
+                b.clear_sleep_timer(fr.now);
+                false
+            } else {
+                b.tick_sleep_timer(fr.now)
+            }
+        };
+        if expired {
+            super::playback::exit_player(
+                &mut app.player,
+                &mut app.adapters.player,
+                &mut app.repause_at,
+                &mut app.refresh_hubs,
+                &mut app.pages,
+            );
+        }
+    }
     if app.boot_initial.is_some() && app.prev == 0 {
         plx_base::eventlog::log(&format!("bootstrap: first-loop tree={:016x} now={}", app.pages.state_hash(), fr.now));
     }
