@@ -157,6 +157,7 @@ impl AppLabels {
                 ("open_more", msg::widgets_menu_options_in(cx).to_owned()),
                 ("more_quality", msg::widgets_menu_quality_in(cx).to_owned()),
                 ("more_speed", msg::widgets_menu_speed_in(cx).to_owned()),
+                ("more_streams", msg::browse_detail_also_available_in(cx).to_owned()),
                 ("toggle_stats", msg::widgets_menu_stats_in(cx).to_owned()),
             ],
         }

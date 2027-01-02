@@ -493,7 +493,7 @@ pub static COMMANDS: &[Cmd] = &[
         since: V1_0,
         params: &[Field::opt(
             "page",
-            Ty::Enum(&["root", "quality", "speed"]),
+            Ty::Enum(&["root", "quality", "speed", "streams"]),
             "Which page of the More menu opens.",
         )
         .default("\"root\"")],
@@ -2297,7 +2297,7 @@ mod tests {
         }
         let en = |c: &str, p: &str| names_of(&command(c).unwrap().param(p).unwrap().ty).unwrap();
         assert_eq!(en("open_tracks", "tab"), ["subtitles", "audio"]);
-        assert_eq!(en("open_more", "page"), ["root", "quality", "speed"]);
+        assert_eq!(en("open_more", "page"), ["root", "quality", "speed", "streams"]);
         // Fork Nuvio: `cast` joins the section enum (the fork's third section).
         assert_eq!(en("toggle_section", "section"), ["chapters", "info", "cast"]);
         assert_eq!(en("seek", "dir"), ["back", "forward"]);
