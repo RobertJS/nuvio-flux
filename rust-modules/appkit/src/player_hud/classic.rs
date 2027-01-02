@@ -128,12 +128,12 @@ pub fn stand_in_w(advance: f32, floor: f32) -> f32 {
     (advance + 2.0 * STAND_IN_PAD_X).max(floor)
 }
 
-/// The five possible discs, in one right-anchored layout. Absent episode controls contribute
-/// neither width nor gaps, so Subtitles, Audio and More never move when the pair appears.
+/// The six possible discs, in one right-anchored layout. Absent episode controls contribute
+/// neither width nor gaps, so Subtitles, Audio, Streams and More never move when the pair appears.
 const fn disc_items(pair: bool) -> [Item; BTN_N as usize] {
     [if pair { Item::new(BTN_S) } else { Item::absent() },
      if pair { Item::new(BTN_S).after(2.0 * plx_ui::widgets::CONTROL_GAP) } else { Item::absent() },
-     Item::new(BTN_S), Item::new(BTN_S), Item::new(BTN_S)]
+     Item::new(BTN_S), Item::new(BTN_S), Item::new(BTN_S), Item::new(BTN_S)]
 }
 
 /// The bottom scrim's height — the transport's dark ground, transparent at its top edge and
@@ -671,7 +671,14 @@ pub fn draw_playbar_look(p: Painter, bar: Playbar, look: PlaybarLook, measure: &
     let available = (sx + sw - el_r - 20.0).min(sw);
     let run = end_time_run(look.clock_size).measured(measure);
     let end = look.end_time_lane.zip(bar.end_time).and_then(|(lane, time)| {
-        let time = plx_os::i18n::current().time_of_day(time)?;
+        let cur = plx_os::i18n::current();
+        let raw_time = cur.time_of_day(time)?;
+        // Fork Nuvio: label the finish time clearly ("Fin 23:45" / "Ends 23:45").
+        let time = if cur.language() == plx_os::i18n::Language::Es {
+            format!("Fin {raw_time}")
+        } else {
+            format!("Ends {raw_time}")
+        };
         let parts = [remaining.as_str(), time.as_str()];
         let actual = run.width(measure, &parts);
         // Keep the fit decision stable while duration digits tick, including proportional faces.

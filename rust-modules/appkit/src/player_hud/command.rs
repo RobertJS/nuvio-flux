@@ -70,6 +70,8 @@ pub enum MorePage {
     Root,
     Quality,
     Speed,
+    /// Fork Nuvio: direct Streams (`Fuentes`) shortcut from the player HUD bar.
+    Streams,
 }
 
 impl MorePage {
@@ -79,6 +81,7 @@ impl MorePage {
             MorePage::Root => None,
             MorePage::Quality => Some(crate::more_menu::MorePage::Quality),
             MorePage::Speed => Some(crate::more_menu::MorePage::Speed),
+            MorePage::Streams => Some(crate::more_menu::MorePage::Streams),
         }
     }
 }/// The sections a control can open or close in the middle of the screen.
@@ -167,6 +170,7 @@ impl HudCommand {
             HudCommand::OpenMore(MorePage::Root) => "more",
             HudCommand::OpenMore(MorePage::Quality) => "quality",
             HudCommand::OpenMore(MorePage::Speed) => "speed",
+            HudCommand::OpenMore(MorePage::Streams) => "streams",
             HudCommand::ToggleSection(Section::Chapters) => "chapters",
             HudCommand::ToggleSection(Section::Info) => "info",
             HudCommand::ToggleSection(Section::Cast) => "cast",
@@ -272,6 +276,7 @@ impl HudCommand {
                 "root" => MorePage::Root,
                 "quality" => MorePage::Quality,
                 "speed" => MorePage::Speed,
+                "streams" => MorePage::Streams,
                 _ => return None,
             }),
             "toggle_section" => HudCommand::ToggleSection(match p.section? {
@@ -287,19 +292,20 @@ impl HudCommand {
     }
 }
 
-/// Classic's five discs as the controls they are, in the order they are drawn and walked:
-/// Previous, Next, Subtitles, Audio, More. The index is the control's ordinal and
+/// Classic's six discs as the controls they are, in the order they are drawn and walked:
+/// Previous, Next, Subtitles, Audio, Streams, More. The index is the control's ordinal and
 /// [`super::BTN_PREVIOUS`] .. [`super::BTN_MORE`] name them.
 pub const CLASSIC_COMMANDS: [HudCommand; BTN_N as usize] = [
     HudCommand::Previous,
     HudCommand::Next,
     HudCommand::OpenTracks(TrackTab::Subtitles),
     HudCommand::OpenTracks(TrackTab::Audio),
+    HudCommand::OpenMore(MorePage::Streams),
     HudCommand::OpenMore(MorePage::Root),
 ];
 
 impl From<Action> for HudCommand {
-    /// The slot-addressed form of the five classic controls, one for one. [`Action`] is what
+    /// The slot-addressed form of the classic controls, one for one. [`Action`] is what
     /// `Controls::action` answers (the HUD pins grade it); this is what the app performs.
     fn from(action: Action) -> Self {
         match action {
@@ -307,6 +313,7 @@ impl From<Action> for HudCommand {
             Action::Next => HudCommand::Next,
             Action::Subtitles => HudCommand::OpenTracks(TrackTab::Subtitles),
             Action::Audio => HudCommand::OpenTracks(TrackTab::Audio),
+            Action::Streams => HudCommand::OpenMore(MorePage::Streams),
             Action::More => HudCommand::OpenMore(MorePage::Root),
         }
     }
@@ -317,7 +324,7 @@ mod tests {
     use super::*;
     use crate::player_hud::state::{
         control_elem, row_index, ControlSlot, Controls, BTN_AUDIO, BTN_MORE, BTN_NEXT, BTN_PREVIOUS,
-        BTN_SUBTITLES,ELEM_CAST_BASE, ELEM_CHAPTER_BASE, ELEM_CONTROL_BASE, ELEM_FAILURE_END, ELEM_SCRUB, ELEM_TAB_BASE,
+        BTN_STREAMS, BTN_SUBTITLES,ELEM_CAST_BASE, ELEM_CHAPTER_BASE, ELEM_CONTROL_BASE, ELEM_FAILURE_END, ELEM_SCRUB, ELEM_TAB_BASE,
     };
 
     fn secs(n: i32) -> SeekBy {
@@ -340,6 +347,7 @@ mod tests {
             (BTN_NEXT, Action::Next, HudCommand::Next),
             (BTN_SUBTITLES, Action::Subtitles, HudCommand::OpenTracks(TrackTab::Subtitles)),
             (BTN_AUDIO, Action::Audio, HudCommand::OpenTracks(TrackTab::Audio)),
+            (BTN_STREAMS, Action::Streams, HudCommand::OpenMore(MorePage::Streams)),
             (BTN_MORE, Action::More, HudCommand::OpenMore(MorePage::Root)),
         ];
         for (i, action, command) in want {

@@ -899,7 +899,19 @@ impl<H: crate::registry::PlayerLike + crate::registry::MetadataLike> Machine<H> 
                 if matches!(&self.panel, Panel::More(p) if p.nuvio_request_id() == *req) =>
             {
                 let changed = match &mut self.panel {
-                    Panel::More(p) => p.nuvio_land(ps, list.clone()),
+                    Panel::More(p) => {
+                        let landed = p.nuvio_land(ps, list.clone());
+                        if landed
+                            && matches!(
+                                self.kind,
+                                OverlayKind::More { page: Some(plx_appkit::more_menu::MorePage::Streams) }
+                            )
+                            && p.menu().top().is_none()
+                        {
+                            p.step(ps, Event::Enter(plx_appkit::more_menu::MoreRow::OpenStreams));
+                        }
+                        landed
+                    }
                     _ => false,
                 };
                 if changed {

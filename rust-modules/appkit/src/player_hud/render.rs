@@ -906,6 +906,7 @@ fn classic_glyph(act: Option<HudCommand>, m: &HudModel) -> Icon {
         Some(HudCommand::Previous) => Icon::Previous,
         Some(HudCommand::Next) => Icon::Next,
         Some(HudCommand::OpenTracks(TrackTab::Audio)) => Icon::Audio,
+        Some(HudCommand::OpenMore(crate::player_hud::command::MorePage::Streams)) => Icon::Collection,
         Some(HudCommand::OpenMore(_)) => Icon::More,
         Some(HudCommand::TogglePlay) if m.paused => Icon::Play,
         Some(HudCommand::TogglePlay) => Icon::Pause,

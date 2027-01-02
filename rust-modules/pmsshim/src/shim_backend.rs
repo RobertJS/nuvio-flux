@@ -74,7 +74,7 @@ pub(crate) const POSTERSPLUS_ORIGIN: &str = "https://postersplus.cc";
 /// Rotten Tomatoes alone. Textless art with the logo composited is the default, so
 /// `textless` is not sent. The `landscape_*` parameters in the set are inert on a portrait
 /// render and are kept only because they came in with the owner's configuration.
-pub(crate) const POSTERSPLUS_PORTRAIT_PARAMS: &str = "primary_client=stremio_tv_nuvio&top_gradient=off&bottom_gradient=custom&bottom_gradient_height=0.30&bottom_gradient_opacity=0.75&top_vignette_sash_only=false&vignette_poster_color_top=true&vignette_poster_color_bottom=true&vignette_color_local=false&sash_mode=hidden&landscape_sash_mode=sash&badge_pos=top_left&fallback_to_imdb=true&rating_display_mode=2&numeric_score_y_offset=0.94&numeric_score_font_size_ratio=0.078&movie_weights=letterboxd:.99,trakt:.01&tv_weights=trakt:.8,tomatoes:.2&logo_priority=original_native&fallback_bg_style=photoreal&logo_bottom_ratio=0.13&logo_shadow=strong&landscape_sash_priority=default2,premiere@24,cancelled@25,ended@26,physical@27&badge_display_mode=0&vignette_color_style=muted&vignette_color_blur=0.10&vignette_color_lightness=0.95&vignette_color_saturation=1.4";
+pub(crate) const POSTERSPLUS_PORTRAIT_PARAMS: &str = "primary_client=stremio_tv_nuvio&top_gradient=off&bottom_gradient=custom&bottom_gradient_height=0.30&bottom_gradient_opacity=0.75&top_vignette_sash_only=false&vignette_poster_color_top=true&vignette_poster_color_bottom=true&vignette_color_local=false&sash_mode=hidden&landscape_sash_mode=sash&badge_pos=top_left&fallback_to_imdb=true&rating_display_mode=2&numeric_score_y_offset=0.94&numeric_score_font_size_ratio=0.078&movie_weights=letterboxd:.99,trakt:.01&tv_weights=trakt:.8,tomatoes:.2&logo_priority=native_original&fallback_bg_style=photoreal&logo_bottom_ratio=0.13&logo_shadow=strong&landscape_sash_priority=default2,premiere@24,cancelled@25,ended@26,physical@27&badge_display_mode=0&vignette_color_style=muted&vignette_color_blur=0.10&vignette_color_lightness=0.95&vignette_color_saturation=1.4";
 
 /// The landscape render's own parameters (the `shape=landscape` switch is added by
 /// [`postersplus_landscape_url`]): the dedicated 16:9 backdrop layout, logo only — the
@@ -83,16 +83,22 @@ pub(crate) const POSTERSPLUS_PORTRAIT_PARAMS: &str = "primary_client=stremio_tv_
 /// weighted portrait. `landscape_info_scale` is inert while the line is hidden.
 pub(crate) const POSTERSPLUS_LANDSCAPE_PARAMS: &str = "movie_weights=tomatoes:1&tv_weights=tomatoes:1&landscape_sash_mode=hidden&landscape_info_scale=1.625&landscape_hide_genre=true&landscape_hide_year=true&landscape_hide_rating=true&landscape_bottom_gradient=custom&landscape_bottom_gradient_height=0.30&landscape_bottom_gradient_opacity=0.75&landscape_vignette_poster_color_bottom=true&landscape_vignette_color_blur=0.10&landscape_vignette_color_lightness=0.95&landscape_vignette_color_saturation=1.4&landscape_vignette_color_style=muted";
 
+/// Fork Nuvio: pass the active app/system interface language to PostersPlus so localized
+/// posters and title logos follow the TV UI language automatically.
+fn postersplus_lang() -> &'static str {
+    plx_os::i18n::current().language().tag()
+}
+
 /// The portrait URL for an IMDb id. No `type` is sent: PostersPlus resolves the id through
 /// TMDB's find and takes TMDB's type when the two disagree, so a series renders as a series
 /// without the caller (the [`Backend::poster`] seam carries no type) having to know it.
 pub(crate) fn postersplus_portrait_imdb_url(id: &str) -> String {
-    format!("{POSTERSPLUS_ORIGIN}/poster?imdb_id={id}&{POSTERSPLUS_PORTRAIT_PARAMS}")
+    format!("{POSTERSPLUS_ORIGIN}/poster?imdb_id={id}&{POSTERSPLUS_PORTRAIT_PARAMS}&lang={}", postersplus_lang())
 }
 
 /// The portrait URL for a TMDB id. `type_word` is `movie` or `series`.
 pub(crate) fn postersplus_portrait_tmdb_url(type_word: &str, tmdb_id: &str) -> String {
-    format!("{POSTERSPLUS_ORIGIN}/poster?tmdb_id={tmdb_id}&type={type_word}&{POSTERSPLUS_PORTRAIT_PARAMS}")
+    format!("{POSTERSPLUS_ORIGIN}/poster?tmdb_id={tmdb_id}&type={type_word}&{POSTERSPLUS_PORTRAIT_PARAMS}&lang={}", postersplus_lang())
 }
 
 /// The landscape URL for one title id, in whichever form the caller carries it: a `tmdb:<n>`
@@ -111,7 +117,7 @@ pub(crate) fn postersplus_landscape_url(type_word: &str, id: &str) -> String {
     } else {
         format!("stremio_id={}", postersplus_stremio_id(id))
     };
-    format!("{POSTERSPLUS_ORIGIN}/poster?{identity}&type={type_word}&shape=landscape&{POSTERSPLUS_LANDSCAPE_PARAMS}")
+    format!("{POSTERSPLUS_ORIGIN}/poster?{identity}&type={type_word}&shape=landscape&{POSTERSPLUS_LANDSCAPE_PARAMS}&lang={}", postersplus_lang())
 }
 
 /// Percent-encode the query-breaking characters in a raw Stremio id (`%` first), leaving
@@ -673,7 +679,7 @@ mod poster_tests {
         let p = backend.poster("tt0133093", Some("https://example.invalid/original.jpg")).unwrap();
         assert_eq!(
             p,
-            format!("https://postersplus.cc/poster?imdb_id=tt0133093&{POSTERSPLUS_PORTRAIT_PARAMS}"),
+            format!("https://postersplus.cc/poster?imdb_id=tt0133093&{POSTERSPLUS_PORTRAIT_PARAMS}&lang={}", postersplus_lang()),
             "the IMDb form is a pure string build on the public instance's pinned parameters"
         );
         assert_eq!(backend.poster("tmdb:123", Some("original")), Some("original".into()));
@@ -686,7 +692,7 @@ mod poster_tests {
     fn the_parameter_sets_are_pinned_literally() {
         assert_eq!(
             POSTERSPLUS_PORTRAIT_PARAMS,
-            "primary_client=stremio_tv_nuvio&top_gradient=off&bottom_gradient=custom&bottom_gradient_height=0.30&bottom_gradient_opacity=0.75&top_vignette_sash_only=false&vignette_poster_color_top=true&vignette_poster_color_bottom=true&vignette_color_local=false&sash_mode=hidden&landscape_sash_mode=sash&badge_pos=top_left&fallback_to_imdb=true&rating_display_mode=2&numeric_score_y_offset=0.94&numeric_score_font_size_ratio=0.078&movie_weights=letterboxd:.99,trakt:.01&tv_weights=trakt:.8,tomatoes:.2&logo_priority=original_native&fallback_bg_style=photoreal&logo_bottom_ratio=0.13&logo_shadow=strong&landscape_sash_priority=default2,premiere@24,cancelled@25,ended@26,physical@27&badge_display_mode=0&vignette_color_style=muted&vignette_color_blur=0.10&vignette_color_lightness=0.95&vignette_color_saturation=1.4"
+            "primary_client=stremio_tv_nuvio&top_gradient=off&bottom_gradient=custom&bottom_gradient_height=0.30&bottom_gradient_opacity=0.75&top_vignette_sash_only=false&vignette_poster_color_top=true&vignette_poster_color_bottom=true&vignette_color_local=false&sash_mode=hidden&landscape_sash_mode=sash&badge_pos=top_left&fallback_to_imdb=true&rating_display_mode=2&numeric_score_y_offset=0.94&numeric_score_font_size_ratio=0.078&movie_weights=letterboxd:.99,trakt:.01&tv_weights=trakt:.8,tomatoes:.2&logo_priority=native_original&fallback_bg_style=photoreal&logo_bottom_ratio=0.13&logo_shadow=strong&landscape_sash_priority=default2,premiere@24,cancelled@25,ended@26,physical@27&badge_display_mode=0&vignette_color_style=muted&vignette_color_blur=0.10&vignette_color_lightness=0.95&vignette_color_saturation=1.4"
         );
         assert_eq!(
             POSTERSPLUS_LANDSCAPE_PARAMS,
@@ -696,21 +702,22 @@ mod poster_tests {
 
     #[test]
     fn postersplus_url_builders_pin_both_shapes() {
+        let lang = postersplus_lang();
         assert_eq!(
             postersplus_portrait_tmdb_url("movie", "603"),
-            format!("https://postersplus.cc/poster?tmdb_id=603&type=movie&{POSTERSPLUS_PORTRAIT_PARAMS}")
+            format!("https://postersplus.cc/poster?tmdb_id=603&type=movie&{POSTERSPLUS_PORTRAIT_PARAMS}&lang={lang}")
         );
         assert_eq!(
             postersplus_landscape_url("movie", "tmdb:603"),
-            format!("https://postersplus.cc/poster?tmdb_id=603&type=movie&shape=landscape&{POSTERSPLUS_LANDSCAPE_PARAMS}")
+            format!("https://postersplus.cc/poster?tmdb_id=603&type=movie&shape=landscape&{POSTERSPLUS_LANDSCAPE_PARAMS}&lang={lang}")
         );
         assert_eq!(
             postersplus_landscape_url("series", "tt0903747"),
-            format!("https://postersplus.cc/poster?imdb_id=tt0903747&type=series&shape=landscape&{POSTERSPLUS_LANDSCAPE_PARAMS}")
+            format!("https://postersplus.cc/poster?imdb_id=tt0903747&type=series&shape=landscape&{POSTERSPLUS_LANDSCAPE_PARAMS}&lang={lang}")
         );
         assert_eq!(
             postersplus_landscape_url("series", "kitsu:7442"),
-            format!("https://postersplus.cc/poster?stremio_id=kitsu:7442&type=series&shape=landscape&{POSTERSPLUS_LANDSCAPE_PARAMS}"),
+            format!("https://postersplus.cc/poster?stremio_id=kitsu:7442&type=series&shape=landscape&{POSTERSPLUS_LANDSCAPE_PARAMS}&lang={lang}"),
             "an id in neither namespace rides as the raw Stremio id PostersPlus unwraps"
         );
     }

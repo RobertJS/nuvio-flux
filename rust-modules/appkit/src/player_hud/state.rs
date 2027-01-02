@@ -11,19 +11,21 @@ use plx_ui::widgets::StatusKind;
 use std::ffi::CString;
 use std::os::raw::c_int;
 
-/// Stable slots: Previous, Next, Subtitles, Audio, More. The first pair can be absent.
-pub const BTN_N: i32 = 5;
+/// Stable slots: Previous, Next, Subtitles, Audio, Streams, More. The first pair can be absent.
+pub const BTN_N: i32 = 6;
 pub const BTN_PREVIOUS: i32 = 0;
 pub const BTN_NEXT: i32 = 1;
 pub const BTN_SUBTITLES: i32 = 2;
 pub const BTN_AUDIO: i32 = 3;
+/// Fork Nuvio: direct Streams (`Fuentes`) shortcut immediately to the right of Audio.
+pub const BTN_STREAMS: i32 = 4;
 
 /// Index of the `…` overflow disc within the row — the LAST one. Exported because `app.rs` routes
 /// its OK and its click, and a second literal `2` over there is exactly the drift `ControlSlot`
 /// was introduced to stop.
 pub const BTN_MORE: i32 = BTN_N - 1;
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Action { Previous, Next, Subtitles, Audio, More }
+pub enum Action { Previous, Next, Subtitles, Audio, Streams, More }
 
 /// A frame's episode-button eligibility and availability, sampled once. **Previous is the previous
 /// episode of the queue and nothing else**: it is enabled exactly when the playing row has a
@@ -63,7 +65,8 @@ impl Controls {
     pub fn action(self, i: i32) -> Option<Action> {
         if !self.enabled(i) { return None; }
         match i { BTN_PREVIOUS => Some(Action::Previous), BTN_NEXT => Some(Action::Next),
-            BTN_SUBTITLES => Some(Action::Subtitles), BTN_AUDIO => Some(Action::Audio), BTN_MORE => Some(Action::More), _ => None }
+            BTN_SUBTITLES => Some(Action::Subtitles), BTN_AUDIO => Some(Action::Audio),
+            BTN_STREAMS => Some(Action::Streams), BTN_MORE => Some(Action::More), _ => None }
     }
     /// What a press of control `i` asks the app to do: its entry of [`super::command::CLASSIC_COMMANDS`],
     /// `None` for a control that is absent or disabled (it has no stop to press).
@@ -74,7 +77,8 @@ impl Controls {
     pub fn icon(self, i: i32) -> plx_ui::icons::Icon {
         use plx_ui::icons::Icon;
         match i { BTN_PREVIOUS => Icon::Previous,
-            BTN_NEXT => Icon::Next, BTN_AUDIO => Icon::Audio, BTN_MORE => Icon::More, _ => Icon::Cc }
+            BTN_NEXT => Icon::Next, BTN_AUDIO => Icon::Audio,
+            BTN_STREAMS => Icon::Collection, BTN_MORE => Icon::More, _ => Icon::Cc }
     }
 }
 

@@ -267,7 +267,12 @@ impl<'a> Texts<'a> {
         for clock in ["12", "24"] {
             let locale = LocaleContext::resolve(preference, None, None, Some(clock), None);
             for hour in 0..24 {
-                let time = locale.time_of_day([hour, minute as i32]).expect("valid civil time");
+                let raw_time = locale.time_of_day([hour, minute as i32]).expect("valid civil time");
+                let time = if locale.language() == plx_os::i18n::Language::Es {
+                    format!("Fin {raw_time}")
+                } else {
+                    format!("Ends {raw_time}")
+                };
                 let width = run.width(measure, &[remaining.as_str(), time.as_str()]);
                 if width > widest.1 {
                     widest = (format!("{remaining} \u{b7} {time}"), width);
