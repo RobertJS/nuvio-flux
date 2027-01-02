@@ -16,6 +16,7 @@
           { "id": "next", "command": "next", "gap_after": 40, "widget": "disc", "size": 64, "rest": "film", "focus": "accent" },
           { "id": "subs", "command": "open_tracks", "tab": "subtitles", "widget": "disc", "size": 64, "rest": "film", "focus": "accent" },
           { "id": "audio", "command": "open_tracks", "tab": "audio", "widget": "disc", "size": 64, "rest": "film", "focus": "accent" },
+          { "id": "streams", "command": "open_more", "page": "streams", "widget": "disc", "size": 64, "rest": "film", "focus": "accent" },
           { "id": "more", "command": "open_more", "widget": "disc", "size": 64, "rest": "film", "focus": "accent" }
         ] } }
       ] },

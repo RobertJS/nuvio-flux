@@ -44,6 +44,21 @@ fn details_path(kind: &str, id: u64, appends: &str) -> String {
     }
 }
 
+/// Fork Nuvio: append `include_video_language` so TMDB returns localized trailers first
+/// with English and language-neutral fallbacks.
+fn details_path_lang(kind: &str, id: u64, appends: &str, video_lang: Option<&str>) -> String {
+    let mut path = details_path(kind, id, appends);
+    if let Some(lang) = video_lang.map(str::trim).filter(|l| !l.is_empty()) {
+        let sep = if path.contains('?') { '&' } else { '?' };
+        if lang.eq_ignore_ascii_case("en") {
+            path.push_str(&format!("{sep}include_video_language=en,null"));
+        } else {
+            path.push_str(&format!("{sep}include_video_language={lang},en,null"));
+        }
+    }
+    path
+}
+
 /// Origin for TMDB image paths (`/w500/...`), overridden by `TMDB_IMAGE_BASE` so a hermetic
 /// harness can serve logos, headshots and collection art from loopback too.
 pub fn tmdb_image_base() -> &'static str {
@@ -557,6 +572,11 @@ impl TmdbClient {
         self.get(&details_path("movie", id, appends))
     }
 
+    /// Fork Nuvio: [`Self::movie_details_with`] requesting trailers in `video_lang` first.
+    pub fn movie_details_with_video_lang(&self, id: u64, appends: &str, video_lang: &str) -> Result<TmdbMovieDetails> {
+        self.get(&details_path_lang("movie", id, appends, Some(video_lang)))
+    }
+
     /// `/tv/{id}` with [`DETAIL_APPENDS_TILE`]. A show's `credits`/`videos` live only here; there
     /// is no separate `/videos` hop.
     pub fn tv_details(&self, id: u64) -> Result<TmdbShowDetails> {
@@ -566,6 +586,11 @@ impl TmdbClient {
     /// [`Self::tv_details`] with an explicit `append_to_response` set.
     pub fn tv_details_with(&self, id: u64, appends: &str) -> Result<TmdbShowDetails> {
         self.get(&details_path("tv", id, appends))
+    }
+
+    /// Fork Nuvio: [`Self::tv_details_with`] requesting trailers in `video_lang` first.
+    pub fn tv_details_with_video_lang(&self, id: u64, appends: &str, video_lang: &str) -> Result<TmdbShowDetails> {
+        self.get(&details_path_lang("tv", id, appends, Some(video_lang)))
     }
 
     /// Resolves a Stremio movie id (`tmdb:123`, `123`, `tt…`) to TMDB's numeric id. An IMDb id uses

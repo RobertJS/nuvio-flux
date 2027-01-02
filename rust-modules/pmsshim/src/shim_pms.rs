@@ -8969,7 +8969,7 @@ impl Shim {
         };
         let mut fills: Vec<(&'static str, String)> = Vec::new();
         let videos = if series {
-            match client.tv_details_with(tmdb_id, &appends) {
+            match client.tv_details_with_video_lang(tmdb_id, &appends, plx_os::i18n::current().language().tag()) {
                 Ok(details) => {
                     set_roles(row, &details.credits.cast);
                     fills = tmdb_fill(
@@ -9000,7 +9000,7 @@ impl Shim {
                 }
             }
         } else {
-            match client.movie_details_with(tmdb_id, &appends) {
+            match client.movie_details_with_video_lang(tmdb_id, &appends, plx_os::i18n::current().language().tag()) {
                 Ok(details) => {
                     set_roles(row, &details.credits.cast);
                     fills = tmdb_fill(
@@ -9204,12 +9204,12 @@ impl Shim {
             };
             if series {
                 client
-                    .tv_details_with(tmdb_id, appends)
+                    .tv_details_with_video_lang(tmdb_id, appends, plx_os::i18n::current().language().tag())
                     .ok()
                     .map(|d| d.videos)
             } else {
                 client
-                    .movie_details_with(tmdb_id, appends)
+                    .movie_details_with_video_lang(tmdb_id, appends, plx_os::i18n::current().language().tag())
                     .ok()
                     .map(|d| d.videos)
             }
@@ -9888,7 +9888,7 @@ impl Shim {
             _ => DETAIL_APPENDS_TILE.to_string(),
         };
         let (rows, collection_hub): (Vec<Value>, Option<Value>) = if series {
-            let details = match client.tv_details_with(tmdb_id, &appends) {
+            let details = match client.tv_details_with_video_lang(tmdb_id, &appends, plx_os::i18n::current().language().tag()) {
                 Ok(details) => details,
                 Err(error) => {
                     return Response::json_status(
@@ -9915,7 +9915,7 @@ impl Shim {
                 .collect();
             (rows, None)
         } else {
-            let details = match client.movie_details_with(tmdb_id, &appends) {
+            let details = match client.movie_details_with_video_lang(tmdb_id, &appends, plx_os::i18n::current().language().tag()) {
                 Ok(details) => details,
                 Err(error) => {
                     return Response::json_status(

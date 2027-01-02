@@ -1226,6 +1226,8 @@ pub struct RootPage {
     pending_plaintext: Option<(String, bool)>,
     /// An update-check toggle flipped here and not yet reflected by `inputs.update.enabled`.
     pending_update_check: Option<bool>,
+    /// Fork Nuvio: true after pressing Clear image cache on this visit so the row confirms it.
+    cache_cleared: bool,
     /// The shared question (`screens::plaintext_question`), asked when a switch is turned ON.
     alert: PlaintextAlert,
     /// `plex::grant::revision` as last read — an offer or an answer landing rebuilds the rows.
@@ -1646,6 +1648,7 @@ impl RootPage {
             plaintext_rows: Vec::new(),
             pending_plaintext: None,
             pending_update_check: None,
+            cache_cleared: false,
             alert: PlaintextAlert::new(ALERT_GROUP, super::registry::ALERT, super::registry::ALERT + 1),
             grant_seen: inputs.grant_generation,
             // placeholder: the page opens on the sentence of the row it seats, set below
@@ -1718,6 +1721,13 @@ impl RootPage {
         }, self.inputs.extension_menu_row.as_ref());
         let keep = self.form.selected_id().cloned();
         self.form.set(form, keep.as_ref());
+        if self.cache_cleared {
+            if let Some(idx) = self.form.index_of(&RootId::ClearCache) {
+                if let Some(row) = plx_ui::table::row_mut_in(&mut self.form.table.sections, idx) {
+                    row.value = Some(plx_os::i18n::msg::settings_clear_cache_done().to_string());
+                }
+            }
+        }
         self.form.table.list_focused = true;
         if let Some(key) = self.form.key_at(self.form.table.sel.max(0) as usize) {
             self.state.sel = key;
@@ -1822,6 +1832,8 @@ impl RootPage {
             }
             Action::ClearCache => {
                 fx.push(Fx::App(AppFx::Loop(super::registry::LoopReq::ClearImageCache)));
+                self.cache_cleared = true;
+                self.rebuild(directory);
             }
             Action::Plaintext(ServerMachineId(machine)) => {
                 use plx_plex::plex::session::PlaintextChoice;

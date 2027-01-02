@@ -641,6 +641,14 @@ impl Backend for AddonBackend {
         }
     }
     fn poster(&self, id: &str, original: Option<&str>) -> Option<String> {
+        // Fork Nuvio: public postersplus.cc ignores `lang=es`/`es-ES` and returns English art.
+        // Use the addon's localized poster directly for non-English UI languages when present;
+        // English users keep PostersPlus with its bottom rating bar.
+        if postersplus_lang() != "en" {
+            if let Some(orig) = original.filter(|u| !u.trim().is_empty()) {
+                return Some(orig.to_string());
+            }
+        }
         if id.strip_prefix("tt").is_some_and(|digits| digits.len() >= 7 && digits.bytes().all(|b| b.is_ascii_digit())) {
             Some(postersplus_portrait_imdb_url(id))
         } else { original.map(str::to_string) }

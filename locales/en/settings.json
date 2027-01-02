@@ -1748,8 +1748,12 @@
     "description": "Button in Settings > System that removes cached posters and thumbnails on this TV."
   },
   "settings.clear_cache.detail": {
-    "value": "Remove downloaded posters and thumbnails stored on this TV.",
+    "value": "Cleans itself automatically (64 MB / 24 h). Press only if a poster looks stale or after changing language.",
     "description": "Side sentence explaining the Clear image cache button in Settings > System."
+  },
+  "settings.clear_cache.done": {
+    "value": "Cleared",
+    "description": "Short confirmation value shown on the Clear image cache row right after pressing it."
   },
   "settings.about.heading": {
     "value": "Płyń",
